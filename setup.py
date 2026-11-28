@@ -19,7 +19,7 @@ EXTRAS["all"] = [dep for deps in EXTRAS.values() for dep in deps]
 
 setup(
     name="ascii-art-generator",
-    version="1.0.0",
+    version="1.1.0",
     description="Generate ASCII art from text, shapes, patterns, images, and natural-language commands.",
     long_description=README_PATH.read_text(encoding="utf-8"),
     long_description_content_type="text/markdown",

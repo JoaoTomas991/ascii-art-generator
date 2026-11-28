@@ -22,7 +22,7 @@ features.
 - `ascii_art_generator/intro.py` — animated startup banner and animated menu, standard library only. `show_intro()` plays the entrance (rainbow logo, `━` rule, subtitle typed letter by letter); `banner_lines()` returns `(logo, [rule, subtitle, rule])` as plain text; `title_lines()` draws `ASCII` with the `solid` font (an alias of pyfiglet's `banner`, or the built-in `block` without pyfiglet), stretched horizontally by inserting a blank after every second column so the strokes stay thin, and centered on the rule; `LiveLines(targets, min_cols)` is the thread that redraws lines that are already printed (ESC 7 / cursor-up / ESC 8) while `input()` blocks. It turns itself off outside a terminal, with `TERM=dumb`, with `--no-animation` or `ASCII_GENERATOR_NO_ANIMATION=1`, and when the terminal is narrower than the widest line.
 - `ascii_art_generator/web_bridge.py` — `run_command(text)`: runs a command through the same pipeline as the CLI, captures `stdout` and returns it (with ANSI codes) as a `str`; it handles `teach`, commands it does not understand, `q`/`exit`/`menu`, and refuses sizes above 300. Used only by the web page.
 - `web/` + `scripts/build_web.py` — static browser version (`index.html`, `style.css`, `app.js`): runs the package inside Pyodide and converts ANSI to HTML. `python3 scripts/build_web.py [--serve]` (or `make web`) builds `_site/`; `.github/workflows/pages.yml` publishes it to GitHub Pages.
-- `ascii_art_generator/image_art.py` — `image_to_ascii(path, width, ramp, color, invert)`, converts a real image file (PNG/JPG/...) to ASCII art with a brightness ramp. The only module in the project with a third-party dependency (Pillow — see `.claude/skills/generator-core/SKILL.md`).
+- `ascii_art_generator/image_art.py` — `image_to_ascii(path, width, ramp, color, invert, ...)` (the full signature is in "Image to ASCII" below), converts a real image file (PNG/JPG/...) to ASCII art with a brightness ramp. The only module in the project with a third-party dependency (Pillow — see `.claude/skills/generator-core/SKILL.md`).
 
 ## Geometric shapes
 
@@ -75,7 +75,7 @@ final drawing has 6, 11, 16, 21, 25, 30... lines).
 
 ## Colors (ANSI) — `get_color_code(color_name)`
 
-`black, red, green, yellow, blue, magenta, cyan, white` + `bright_*` variants.
+`black, red, green, yellow, blue, magenta, cyan, white` + `bright_*` and `light_*` variants.
 `ENCommandParser` accepts synonyms (`crimson/ruby→red`, `azure/cobalt→blue`, `purple/violet→magenta`, `pink→light_red`, etc.).
 
 `rainbow`/`multicolor`/`multicolour` is a special color value: instead of a
@@ -86,7 +86,7 @@ is handled inside `ASCIIArtCLI._apply_color`, not in `get_color_code`.
 A color list (`color red and blue`, `color red, blue, green`) is stored by the
 parser as one comma-joined value (`'red,blue'`, built by `ENCommandParser._add_color`)
 and cycled per line by the same code in `_apply_color`. A color word before the
-shape (`draw a red heart`) is read too, except `black`.
+shape (`draw a red heart`) is read too, except `black` and the `bright_*` colors, which work only after the `color` keyword.
 
 ## Moods (teachable)
 
@@ -134,9 +134,9 @@ fixed once).
 
 ## Borders
 
-Basic (`get_border_chars` in ascii_art.py): `simple, double, dashed, wavy, bold, light, star, plus`.
+Basic (`get_border_chars` in ascii_art.py): `simple, double, dashed, wavy, bold, light, star, plus`. Used by banners and boxes only, so the advanced-only names (`fancy`, `rounded`, `dotted`, `thick`, `3d`, `shadow`, `double_line`) fall back to the `#` frame there.
 
-Advanced (`SmartGenerator.BORDER_STYLES`): `none, simple, double, dashed, dotted, thick, bold, fancy, rounded, 3d, shadow, double_line`.
+Advanced (`SmartGenerator.BORDER_STYLES`): `none, simple, double, dashed, dotted, thick, bold, fancy, rounded, 3d, shadow, double_line`. Used by shapes only, so `wavy`, `light`, `star` and `plus` do nothing on a shape. The parser accepts the union of both sets (`BORDER_STYLE_SYNONYMS`); unifying them is in [ROADMAP.md](../../../ROADMAP.md).
 
 `apply_border` always keeps the shape's content (there were versions of
 `bold`/`thick`/`double_line`/`3d` that erased it) and the frame is as wide as
@@ -156,7 +156,7 @@ character is wrapped in a 24-bit ANSI code (`\033[38;2;R;G;Bm`) with the
 pixel's real color, instead of plain text. It corrects the terminal aspect
 ratio when deriving the sampled height (`_ASPECT_CORRECTION = 0.55`).
 
-The tone options run after the LANCZOS resize: `auto_contrast` stretches the histogram, `contrast`/`gamma` adjust it, and `dither` applies Floyd-Steinberg error diffusion over the ramp levels. `edges` mixes a blurred, squared FIND_EDGES map (computed at 3x size, border trimmed) into the shading, `braille=True` samples a 2x4 dot grid per character (`_braille_lines`, bit table `_BRAILLE_BITS`), always dithers to on/off dots, and ignores `ramp`; `invert` flips the dots. `crop=(left, top, width, height)` in percent converts only that region. Transparent pixels are composited onto white.
+The tone options run after the LANCZOS resize: `auto_contrast` stretches the histogram, `contrast`/`gamma` adjust it, and `dither` applies Floyd-Steinberg error diffusion over the ramp levels. `edges` mixes a blurred, squared FIND_EDGES map (computed at 3x size, border trimmed) into the shading, `braille=True` samples a 2x4 dot grid per character (`_braille_lines`, bit table `BRAILLE_BITS`, imported from `pixel_canvas`), always dithers to on/off dots, and ignores `ramp`; `invert` flips the dots. `crop=(left, top, width, height)` in percent converts only that region. Transparent pixels are composited onto white.
 
 Command: `convert image <path> [width N] [color] [invert] [auto] [dither] [contrast N] [gamma N] [ramp NAME] [edges] [braille] [crop L T W H]` (e.g. `convert image
 /tmp/photo.png width 80 color`) — recognized in `ENCommandParser._parse_image_command`,
@@ -201,7 +201,7 @@ in `execute_parsed_command`, the number is silently ignored.
 
 ### Known limitations of `ENCommandParser`
 
-- **The `"and"` separator is word-based.** A color list after the `color` keyword works (`"with color red and blue"`: `_continues_color_list` in `cli.py` gives the color-only part back to the shape before it), but a list without the keyword (`"a red and blue heart"`) is still read as two commands, and only the last color is kept.
+- **The `"and"` separator is word-based.** A color list after the `color` keyword works (`"with color red and blue"`: `_continues_color_list` in `cli.py` gives the color-only part back to the shape before it), but a list without the keyword (`"a red and blue heart"`) is still read as two commands, and only the last color is kept (`"a heart red and blue"` keeps only the first).
 
 ## When adding a new shape/style
 

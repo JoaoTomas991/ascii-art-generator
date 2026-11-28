@@ -6,12 +6,14 @@ All notable changes to this project are listed here. The format follows
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-11-27
+
 ### Added
 
 - `convert image` options `auto`, `contrast N`, `gamma N`, `dither`, `invert`, `ramp NAME`, `edges`, `braille` and `crop L T W H`, in any order after the path.
 - `style braille` and `style shaded` for shapes: the shape is redrawn in Unicode Braille dots, in the same lines and columns, with smoother edges. `shaded` also shades the inside, lit from the top left. For example `draw a heart size 4 style shaded color red`.
 - A color list on one shape, as in `make a rectangle 8x4 color red and blue` or `color red, blue, green`: the colors cycle one per line, like `rainbow`. It used to keep only the first color.
-- A color named before the shape is applied: `draw a red heart`, `make a pink banner with text HI`.
+- A color named before the shape is applied: `draw a red heart`, `make a pink banner with text HI`. `black` is the exception, because `a black cat` describes the cat; write `color black` for that.
 - Browser version: a **Copy as image** button that copies the drawing as a PNG, for sharing in WhatsApp, Telegram and other chat apps. A picture keeps the colours and the shape on any screen, including a phone, where the same drawing pasted as text loses its colours and wraps. Browsers that cannot copy images download the file instead.
 
 ### Changed
@@ -22,6 +24,7 @@ All notable changes to this project are listed here. The format follows
 - `convert image` output is at most 400 lines tall. A very tall image, or a thin `crop`, is made narrower to keep its proportions, where it used to print thousands of lines.
 - `convert image` reports an option with a bad value (`gamma -1`, `crop` with three numbers, `ramp` without a name) instead of answering that the image was not found.
 - Browser version: **Copy text** no longer includes trailing spaces on each line or blank lines at the start and end.
+- `make version` reads the version from the package instead of repeating it in the Makefile.
 
 Ideas for what comes next are in [ROADMAP.md](ROADMAP.md).
 
@@ -49,5 +52,6 @@ First public release.
 
 - The project is now called ASCII Art Generator. It was called ASCII Generator during development, and `ascii-generator` is kept as an alias for the command.
 
-[Unreleased]: https://github.com/JoaoTomas991/ascii-art-generator/compare/v1.0.0...HEAD
+[Unreleased]: https://github.com/JoaoTomas991/ascii-art-generator/compare/v1.1.0...HEAD
+[1.1.0]: https://github.com/JoaoTomas991/ascii-art-generator/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/JoaoTomas991/ascii-art-generator/releases/tag/v1.0.0

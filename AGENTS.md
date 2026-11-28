@@ -94,7 +94,7 @@ scripts/build_web.py    # builds web/ + the zipped package into _site/ (`make we
 
 ## Known limitations
 
-- The `"and"` compound-command separator is word-based. A color list after the `color` keyword works (`"with color red and blue"`), but a list without the keyword (`"a red and blue heart"`) is still read as two commands, and only the last color is kept.
+- The `"and"` compound-command separator is word-based. A color list after the `color` keyword works (`"with color red and blue"`), but a list without the keyword (`"a red and blue heart"`) is still read as two commands, and only the last color is kept (`"a heart red and blue"` keeps only the first).
 
 ## Safety and changes
 

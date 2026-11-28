@@ -54,4 +54,9 @@ Text to ASCII works, but the result is fixed once it is drawn. Ideas to make it 
 
 ## Smaller fixes
 
-- ~~A color list on a single shape, as in `make a rectangle with color red and blue`, is read as two commands and the second color is dropped.~~ Done: the colors cycle one per line. A list without the `color` keyword (`a red and blue heart`) still keeps only the last color. See the known limitations in [docs/usage.md](docs/usage.md#known-limitations).
+- ~~A color list on a single shape, as in `make a rectangle with color red and blue`, is read as two commands and the second color is dropped.~~ Done: the colors cycle one per line. A list without the `color` keyword (`a red and blue heart`) still keeps only the last color. See the known limitations in [docs/usage.md](docs/usage.md#known-limitations). The variant with the color after the shape (`draw a heart red and blue`) keeps only the first color.
+- Border styles are split across two code paths that each know only part of the names the parser accepts. Shapes use the 12 styles of `smart_generator.py`, so `wavy`, `light`, `star` and `plus` do nothing on a shape (`draw a rectangle 6x3 with border wavy` prints no frame). Banners and boxes use `get_border_chars` in `ascii_art.py`, so `fancy`, `rounded`, `dotted`, `thick`, `3d`, `shadow` and `double_line` fall back to the `#` frame there. One shared set of styles would fix both.
+- In `with dotted border`, `with plus border`, `with cross border` and `with shadow border` the word is read as a fill or a font, not as a border. `border dotted` works.
+- `style braille` and `style shaded` are ignored on banners and boxes; only shapes support them.
+- `help`, `show examples`, `spinner` and `show a progress bar` work from the menu but not as intelligent-mode commands, although the built-in help text lists two of them.
+- `bright_*` colors work only after the `color` keyword, not before the shape (`draw a bright_red heart`).

@@ -90,5 +90,5 @@ dev: run ## Start in development mode (alias for run)
 
 # Show version
 version: ## Show version
-	@echo "$(BLUE)ASCII Art Generator v1.0.0$(NC)"
+	@echo "$(BLUE)ASCII Art Generator v$$($(PYTHON) -c 'import ascii_art_generator as a; print(a.__version__)')$(NC)"
 	@$(PYTHON) -c "import sys; print(f'Python: {sys.version}')"

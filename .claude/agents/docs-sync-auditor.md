@@ -14,6 +14,11 @@ yourself — you report exactly what's stale and where.
 
 Run everything from the repository root.
 
+Never write to the user's real configuration: before running any command that
+could call `teach`, set `HOME` to a scratch directory
+(`HOME=$(mktemp -d) python3 run.py "..."`). The learned-words file lives under
+`$HOME/.config/ascii_generator/`.
+
 ## 1. Get the live truth from the code
 
 ```bash
@@ -23,7 +28,9 @@ from ascii_art_generator.ascii_art import FONTS
 from ascii_art_generator.cli import ENCommandParser
 
 print('fill patterns:', len(SmartGenerator.FILL_PATTERNS))
+print('fill pattern names:', sorted(SmartGenerator.FILL_PATTERNS))
 print('border styles:', len(SmartGenerator.BORDER_STYLES))
+print('border style names:', sorted(SmartGenerator.BORDER_STYLES))
 print('fonts:', sorted(FONTS.keys()))
 print('canonical shape/pattern keys:', sorted(ENCommandParser().SHAPE_SYNONYMS.keys()))
 "
@@ -44,6 +51,33 @@ Read the matched lines and compare any number or list against the live
 truth from step 1. Flag every mismatch (e.g. a doc still saying "30 fill
 patterns" when the live count is 31, or listing a font that no longer
 exists, or omitting one that does).
+
+Matching the **count** is not enough. Also check every individual name a doc
+quotes as belonging to a counted set ("12 border styles, such as wavy,
+bold, light, fancy, rounded") against the names printed in step 1. A doc can
+get the count right and still name a member that is not in the set. This
+happened with `wavy` and `light` in CLAUDE.md. Do the same for fonts, fill
+patterns, colors and moods.
+
+Also compare names declared in the parser's synonym dictionaries with the
+names the generator really supports (for example
+`ENCommandParser().BORDER_STYLE_SYNONYMS` against
+`SmartGenerator.BORDER_STYLES`). A synonym that maps to a name with no
+implementation is a silent no-op; flag it with the command that shows it.
+
+### Version consistency
+
+The version is written in more than one place. Print every one and flag any
+that differ:
+
+```bash
+grep -nE "version=|__version__|ASCII Art Generator v[0-9]" setup.py ascii_art_generator/__init__.py Makefile
+grep -nE "^## \[" CHANGELOG.md | head -3
+```
+
+The newest dated `CHANGELOG.md` heading must match the code version, unless
+the work is a release in preparation (then `[Unreleased]` is expected and the
+code version still equals the last tag).
 
 ## 3. Run every example command quoted in the docs
 
@@ -78,4 +112,7 @@ each other, even if you can't tell from the code alone which one is right.
 
 - **IN SYNC** if nothing found, or a list of concrete drift findings
   otherwise: file, line/section, what it claims, what's actually true.
+- Every finding that depends on program behaviour carries the exact command
+  you ran and what it printed, so the reader can re-run it. A finding without
+  a command is a claim, not evidence.
 - Do not edit any file — this is an audit report, not a fix.

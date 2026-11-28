@@ -41,6 +41,16 @@ In **one** message, with `run_in_background: false`, launch:
 
 All four only read the code or run the CLI, so they don't interfere.
 
+Tell every agent two things in its prompt:
+
+- Run with `HOME` set to a scratch directory, so `teach` and the other
+  commands never touch the user's real `~/.config/ascii_generator/`. (The
+  agents' own instructions say it too; repeating it costs nothing.)
+- Every finding that depends on program behaviour must come with the exact
+  command and what it printed. Re-run one or two of them yourself before you
+  report a finding as fact: an auditor's description of a no-op or a failure
+  is a claim until you have seen the command do it.
+
 ## 3. Merge the reports
 
 | Check | Result |
@@ -49,14 +59,26 @@ All four only read the code or run the CLI, so they don't interfere.
 | Shape/synonym coverage | dead ends, duplicate keys |
 | Docs in sync | drift found |
 | Known bug patterns since last tag | PASS / findings / skipped |
+| Version consistency | one version everywhere, or the places that differ |
 
 Classify every finding:
 
 - **Blocks the release** — battery FAIL, an unreachable shape, a
-  pitfall-reviewer finding, or an example command in the docs that
-  doesn't work.
+  pitfall-reviewer finding, an example command in the docs that
+  doesn't work, or a version that differs between `setup.py`,
+  `__init__.py` and the Makefile.
 - **Doesn't block** — stale counts or wording in the docs that don't
   mislead a user.
+- **Known gap** — a documented option that silently does nothing (a style or
+  border that is ignored on some target). It does not block by itself, but a
+  doc that promises it does, and that doc counts as stale.
+
+Mark each finding **new** or **already in `<last-tag>`**. To tell, run the
+reproducing command on a checkout of the last tag
+(`git worktree add <scratch>/old <last-tag>`, then remove it). A problem that
+was already in the last tag is not a regression of this release: list it
+separately so the user can put it in the roadmap instead of holding the
+release.
 
 Verdict: **ready** only when nothing blocks. Otherwise list the blocking
 items with how to reproduce each, and ask the user which to fix before

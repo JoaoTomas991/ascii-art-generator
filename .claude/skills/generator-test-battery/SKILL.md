@@ -5,8 +5,10 @@ description: The ASCII Art Generator's regression test battery — setup check, 
 
 # Generator regression battery
 
-Run everything below from the repository root and note which checks pass or
-fail. This skill only defines *what to check* — what to do with a failure
+Run everything below from the repository root, with `HOME` pointing at a
+scratch directory (`export HOME=$(mktemp -d)`) so that no command can write to
+the user's real `~/.config/ascii_generator/learned_words.json`. Note which
+checks pass or fail. This skill only defines *what to check* — what to do with a failure
 (fix it inline, or just report it) depends on who invoked this skill, not
 on the skill itself.
 
@@ -45,8 +47,34 @@ output visibly violates the property.
 | `create a box with text HI` | the word HI must appear in the box |
 | `make a circle with radius 5 color blue and a rectangle 10x5 color red` | output must contain TWO distinct shapes (a circle-like block AND a 10x5 rectangle block), each with its own color — if only one shape appears, compound-command support is broken |
 | `draw a heart and a diamond and a star` | output must contain three distinct shapes |
+| `draw a heart size 4 style shaded color red` | output contains Braille characters (U+2800 to U+28FF) and red ANSI codes, and has the same number of lines and the same width as `draw a heart size 4` |
+| `make a rectangle 8x4 color red and blue` | the four rows alternate between two different ANSI color codes, and the shape is one rectangle, not two commands |
+| `draw a red heart` | red ANSI codes present, and the output has the same shape as `draw a heart` |
 
-## 3. Smart-mode stress test
+## 3. Image to ASCII
+
+Needs Pillow. If `python3 -c "import PIL"` fails, report this section as
+SKIPPED, not PASS. Otherwise build a small test image in the scratch
+directory and convert it in each mode:
+
+```bash
+python3 -c "
+from PIL import Image, ImageDraw
+im = Image.new('RGB', (80, 60), 'white')
+ImageDraw.Draw(im).ellipse((10, 8, 70, 52), fill=(200, 40, 40))
+im.save('$HOME/test.png')
+"
+for opts in "" "color" "braille" "auto dither" "edges" "ramp blocks invert" "contrast 1.5 gamma 0.8" "crop 5 5 40 30"; do
+  python3 run.py --no-animation "convert image $HOME/test.png width 40 $opts" | head -3
+done
+```
+
+Each call must print picture lines and no traceback. Then check that bad
+values are reported rather than crashing: `gamma -1`, `crop 1 2 3`, a bare
+`ramp` and `ramp nope` must each print a message, and a missing file must
+print "Image not found".
+
+## 4. Smart-mode stress test
 
 Run this exact script and check for any traceback, any `type(art) != list`,
 or any line containing an embedded newline:

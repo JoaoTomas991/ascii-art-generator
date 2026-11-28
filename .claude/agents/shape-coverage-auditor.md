@@ -14,6 +14,10 @@ list of dead ends for someone else to wire up.
 
 Run everything from the repository root.
 
+Never write to the user's real configuration: set `HOME` to a scratch
+directory (`export HOME=$(mktemp -d)`) before the first command, and do not
+run `teach` against anything else.
+
 ## 1. Duplicate-key scan (AST-based, catches silently-dropped synonyms)
 
 A Python dict literal with a repeated key keeps only the last one — by the
@@ -119,10 +123,39 @@ an entry in `ASCIIArtCLI.execute_parsed_command`'s `command_mapping` (also
 `cli.py`). Report any generator function that has no way to be triggered
 from a command at all.
 
+## 4. Styles that do nothing
+
+A synonym can be reachable and still have no effect. For every canonical
+value in `FILL_PATTERN_SYNONYMS` and `BORDER_STYLE_SYNONYMS`, run it on a
+shape **and** on a banner and a box, and compare the output with the same
+command without the style:
+
+```bash
+python3 run.py --no-animation "draw a heart"
+python3 run.py --no-animation "draw a heart border <style>"
+python3 run.py --no-animation "make a banner hello"
+python3 run.py --no-animation "make a banner hello border <style>"
+python3 run.py --no-animation "create a box with text hi border <style>"
+```
+
+If the output is identical to the unstyled one, the style is a silent no-op
+for that target: report the style, the target and the command. Also try the
+"with <style> border" phrasing, because a word that also exists in the fill
+or font dictionaries (for example `dotted`, `plus`, `cross`, `shadow`) may be
+read as a fill or a font instead. Compare the parsed result with
+`ENCommandParser().parse_command(...)`.
+
+Do the same for `style braille` and `style shaded` on shapes, banners and
+boxes, and for a color list (`color red and blue`) and a color before the
+shape (`draw a red heart`).
+
 ## Report format
 
-- **CLEAN** if all three checks found nothing, or a list of concrete
-  findings otherwise: one line per dead end / duplicate key, with enough
-  detail (word, dict, expected vs actual) that someone can fix it without
-  re-running the audit themselves.
+- **CLEAN** if all four checks found nothing, or a list of concrete
+  findings otherwise: one line per dead end / duplicate key / no-op, with
+  enough detail (word, dict, expected vs actual) that someone can fix it
+  without re-running the audit themselves.
+- Give the exact command for every finding that depends on behaviour, and
+  say how you compared the outputs (identical text, or ANSI codes
+  stripped). The caller re-runs a sample of them.
 - Do not propose or apply fixes — this is an audit report.
