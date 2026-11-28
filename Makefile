@@ -56,6 +56,7 @@ test: ## Run basic tests
 	@echo "$(BLUE)Running tests...$(NC)"
 	@$(PYTHON) -c "from ascii_art_generator.ascii_art import draw_rectangle, draw_circle, draw_heart, draw_diamond, text_to_ascii; print('Import tests: OK')"
 	@$(PYTHON) -c "from ascii_art_generator.cli import ENCommandParser; p = ENCommandParser(); print('Parser tests: OK')"
+	@$(PYTHON) -c "from ascii_art_generator.cli import ENCommandParser; from ascii_art_generator.smart_generator import SmartGenerator; missing = set(ENCommandParser.BORDER_STYLE_SYNONYMS) - set(SmartGenerator.BORDER_STYLES); assert not missing, 'border styles the parser accepts but nothing draws: %s' % sorted(missing); print('Border styles: OK')"
 	@echo "$(GREEN)All tests passed!$(NC)"
 
 test-shape: ## Test shape generation
