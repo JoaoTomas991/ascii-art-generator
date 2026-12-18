@@ -14,7 +14,7 @@ touching `ascii_art_generator/`.
 - `ascii_art.py` — base shapes/fonts/patterns/banners/animations. Most
   functions return a single `'\n'`-joined `str`.
 - `smart_generator.py` — advanced shapes (star, hexagon, oval, arrow,
-  pentagon, butterfly, flower), 31 fill patterns, 12 border styles, and
+  pentagon, butterfly, flower), 32 fill patterns, 16 border styles, and
   `smart_gen` random generation. Its own shape functions return `List[str]`.
 - `cli.py` — `ENCommandParser` (the ONLY command parser wired into the app —
   `ASCIIArtCLI.__init__` instantiates it directly) plus `ASCIIArtCLI`/`Menu`.

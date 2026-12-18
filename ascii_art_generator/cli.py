@@ -15,11 +15,11 @@ from .ascii_art import (
     generate_spiral, generate_tree,
     random_animal, random_emoji, create_banner, create_box,
     get_available_fonts, spinner_animation, progress_bar,
-    get_border_chars, get_fill_style_pattern,
+    get_border_chars, BORDER_CHARS, get_fill_style_pattern,
     get_animal_art, KNOWN_ANIMAL_WORDS
 )
 from .smart_generator import (
-    smart_gen, apply_fill_pattern, apply_border, mask_fill_pattern,
+    smart_gen, apply_fill_pattern, apply_border, border_overhead, mask_fill_pattern,
     draw_star, draw_hexagon, draw_oval, draw_arrow, draw_pentagon,
     draw_butterfly, draw_flower, get_available_fill_patterns,
     get_available_border_styles, get_available_shapes
@@ -647,6 +647,27 @@ class ENCommandParser:
             return True
         return self._parse_single_command(part) is None
 
+    def _is_postfix_border(self, tokens: List[str], i: int) -> bool:
+        """True if tokens[i:i+2] name a border postfix, as in "with dotted border".
+
+        Only after "with" (and an optional article): in "first light border
+        fancy" the word "light" is text. In "with dotted border double" the
+        word "border" belongs to the style that follows it, unless that word
+        starts a color ("with dotted border light blue").
+        """
+        if i + 1 >= len(tokens) or tokens[i] not in self.border_to_key \
+                or tokens[i + 1] not in ('border', 'edge'):
+            return False
+        lead = i - 1
+        if lead > 0 and tokens[lead] in ('a', 'an', 'the'):
+            lead -= 1
+        if lead < 0 or tokens[lead] != 'with':
+            return False
+        rest = tokens[i + 2:i + 4]
+        if not rest or rest[0] not in self.border_to_key:
+            return True
+        return rest[0] == 'light' and len(rest) == 2 and self._color_key(rest[1]) is not None
+
     def _color_key(self, word: str) -> Optional[str]:
         """The color a word names, or None. Also the bright_*/light_* names, which have no synonyms."""
         if word in self.color_to_key:
@@ -770,8 +791,19 @@ class ENCommandParser:
                 if i + 1 < len(remaining):
                     next_token = remaining[i + 1]
                     
+                    # A border named before the word "border" ("with dotted
+                    # border"): dotted, plus, cross and shadow are also fill or
+                    # font words, which would otherwise win below.
+                    if self._is_postfix_border(remaining, i):
+                        params['border'] = self.border_to_key[token]
+                        # Text art reads only the font: "write hi with shadow border"
+                        if token in self.font_to_key:
+                            params['font'] = self.font_to_key[token]
+                        i += 2
+                        continue
+
                     # Check for size/dimension parameters
-                    if token in ['size', 'width', 'height', 'radius', 'base', 'diameter']:
+                    elif token in ['size', 'width', 'height', 'radius', 'base', 'diameter']:
                         if next_token.isdigit():
                             params[token] = int(next_token)
                             i += 2
@@ -851,7 +883,17 @@ class ENCommandParser:
                     i += 1
                     continue
                 
-                if token in self.border_to_key:
+                # "light blue" is a color, not a light border, unless the
+                # border is named after it ("with light blue border").
+                light_color = token == 'light' and i + 1 < len(remaining) \
+                    and self._color_key(remaining[i + 1]) is not None \
+                    and remaining[i + 2:i + 3] not in (['border'], ['edge'])
+                # On a shape these words describe the drawing ("a tree with a
+                # star"): they are a frame only if a border is mentioned.
+                bare_word = shape not in ('banner', 'box') \
+                    and self.border_to_key.get(token) in ('wavy', 'light', 'star', 'plus') \
+                    and not {'border', 'edge'} & set(remaining)
+                if token in self.border_to_key and not light_color and not bare_word:
                     params['border'] = self.border_to_key[token]
                     i += 1
                     continue
@@ -946,6 +988,10 @@ class ENCommandParser:
                     content.append(tok)
             if content and all(re.fullmatch(r'\d+(x\d+)?|x|by', t) for t in content):
                 command_name = 'rectangle'
+                # It is a shape after all, so the bare-word rule above applies
+                if params.get('border') in ('wavy', 'light', 'star', 'plus') \
+                        and not {'border', 'edge'} & set(tokens):
+                    del params['border']
 
         # Build params with numbers
         final_params = params.copy()
@@ -1051,7 +1097,21 @@ class ENCommandParser:
                           'pattern', 'border', 'edge', 'width', 'char', 'character'}
             text_end = text_start
             while text_end < len(tokens) and tokens[text_end] not in stop_words:
+                # "hello with dotted border": the border word ends the text too
+                if self._is_postfix_border(tokens, text_end):
+                    break
                 text_end += 1
+            # The text ended on a keyword, so the "with" that led up to it
+            # ("hello with dotted border", "hello with a dotted border") is
+            # not part of it. Only "with" and an article right after it go:
+            # "plan a color red" keeps its "A". At the end of the command
+            # nothing is dropped.
+            if text_end < len(tokens):
+                if text_end - text_start > 2 and tokens[text_end - 1] in ('a', 'an', 'the') \
+                        and tokens[text_end - 2] == 'with':
+                    text_end -= 1
+                if text_end - text_start > 1 and tokens[text_end - 1] == 'with':
+                    text_end -= 1
             if text_end > text_start:
                 final_params['text'] = ' '.join(tokens[text_start:text_end]).upper()
 
@@ -1414,9 +1474,29 @@ INTELLIGENT MODE (type 'i' to activate):
 - help -> shows this help
         """)
     
-    def _create_custom_banner(self, text: str, width: int = 50, char: str = '=', 
+    @staticmethod
+    def _is_frame_style(border_style: Optional[str]) -> bool:
+        """True for a border only `apply_border` draws, not one of BORDER_CHARS.
+
+        Banners and boxes frame themselves from BORDER_CHARS; every other style
+        the generator knows (fancy, rounded, dotted, ...) goes through
+        `apply_border`, the same code the shapes use. 'none' and unknown names
+        keep the default frame.
+        """
+        return (bool(border_style) and border_style != 'none'
+                and border_style not in BORDER_CHARS
+                and border_style in get_available_border_styles())
+
+    def _create_custom_banner(self, text: str, width: int = 50, char: str = '=',
                                 color: Optional[str] = None, border_style: Optional[str] = None) -> str:
         """Create a custom banner with color and border style support."""
+        if self._is_frame_style(border_style):
+            # A style only apply_border draws (fancy, rounded, ...): frame the
+            # three content rows with it and keep the banner's total width.
+            inner = max(width - border_overhead(border_style, char), len(text) + 2)
+            rows = [' ' * inner, text.center(inner), ' ' * inner]
+            return self._apply_color('\n'.join(apply_border(rows, border_style, char)), color)
+
         # Get border characters based on style
         if border_style:
             top_char, bottom_char, left_char, right_char = get_border_chars(border_style)
@@ -1442,6 +1522,12 @@ INTELLIGENT MODE (type 'i' to activate):
     def _create_custom_box(self, text: str, border_char: str = '#', 
                            color: Optional[str] = None, border_style: Optional[str] = None) -> str:
         """Create a custom box with color and border style support."""
+        if self._is_frame_style(border_style):
+            lines = text.split('\n')
+            inner = max(len(line) for line in lines)
+            rows = [' ' + line.ljust(inner) + ' ' for line in lines]
+            return self._apply_color('\n'.join(apply_border(rows, border_style, border_char)), color)
+
         # Get border characters based on style
         if border_style:
             top_char, bottom_char, left_char, right_char = get_border_chars(border_style)

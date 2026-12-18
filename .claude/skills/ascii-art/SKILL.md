@@ -134,9 +134,14 @@ fixed once).
 
 ## Borders
 
-Basic (`get_border_chars` in ascii_art.py): `simple, double, dashed, wavy, bold, light, star, plus`. Used by banners and boxes only, so the advanced-only names (`fancy`, `rounded`, `dotted`, `thick`, `3d`, `shadow`, `double_line`) fall back to the `#` frame there.
+All styles (`SmartGenerator.BORDER_STYLES`, 16): `none, simple, double, dashed, dotted, thick, bold, fancy, rounded, 3d, shadow, double_line, wavy, light, star, plus`. `ENCommandParser.BORDER_STYLE_SYNONYMS` must only name styles in that list; `make test` and CI check it.
 
-Advanced (`SmartGenerator.BORDER_STYLES`): `none, simple, double, dashed, dotted, thick, bold, fancy, rounded, 3d, shadow, double_line`. Used by shapes only, so `wavy`, `light`, `star` and `plus` do nothing on a shape. The parser accepts the union of both sets (`BORDER_STYLE_SYNONYMS`); unifying them is in [ROADMAP.md](../../../ROADMAP.md).
+Two code paths draw them, and both work for every style:
+
+- Shapes call `apply_border` (smart_generator.py). `wavy, light, star, plus` are drawn by `create_char_border` from `BORDER_CHARS` (ascii_art.py), the same four-character frames (top, bottom, left, right) that `get_border_chars` returns.
+- Banners and boxes (`_create_custom_banner`, `_create_custom_box` in cli.py) draw the styles that are in `BORDER_CHARS` (`simple, double, dashed, wavy, bold, light, star, plus`) directly from those characters. For the other styles (`_is_frame_style`) they build the content rows and pass them to `apply_border`, using `border_overhead` to keep the banner's total width.
+
+`simple` on a banner or box and `fancy` on a banner are the same `#` frame the banner has with no border, so their output does not change.
 
 `apply_border` always keeps the shape's content (there were versions of
 `bold`/`thick`/`double_line`/`3d` that erased it) and the frame is as wide as

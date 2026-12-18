@@ -18,7 +18,7 @@ from .ascii_art import (
     draw_rectangle, draw_circle, draw_heart, draw_diamond,
     draw_triangle, generate_tree, generate_spiral, generate_checkerboard,
     generate_gradient, text_to_ascii, random_emoji,
-    get_color_code, create_banner, create_box
+    get_color_code, create_banner, create_box, get_border_chars
 )
 
 
@@ -303,12 +303,35 @@ def apply_border(grid: List[str], border_style: str, char: str = '#') -> List[st
         '3d': lambda: create_3d_border(padded_grid, char),
         'shadow': lambda: create_shadow_border(padded_grid, char),
         'double_line': lambda: ['+' + '=' * width + '+'] + ['|' + row + '|' for row in padded_grid] + ['+' + '=' * width + '+'],
+        # Same frames as banners and boxes (see BORDER_CHARS in ascii_art.py)
+        'wavy': lambda: create_char_border(padded_grid, 'wavy'),
+        'light': lambda: create_char_border(padded_grid, 'light'),
+        'star': lambda: create_char_border(padded_grid, 'star'),
+        'plus': lambda: create_char_border(padded_grid, 'plus'),
     }
-    
+
     if border_style in border_styles:
         return border_styles[border_style]()
     else:
         return padded_grid
+
+
+def border_overhead(border_style: str, char: str = '#') -> int:
+    """How many columns a border style adds to a grid.
+
+    Measured on a one-column grid, so a caller that must keep a fixed total
+    width (a banner) can shrink its content to fit.
+    """
+    return max(len(line) for line in apply_border(['x'], border_style, char)) - 1
+
+
+def create_char_border(grid: List[str], style: str) -> List[str]:
+    """Frame a grid with the four characters of a style from BORDER_CHARS."""
+    top, bottom, left, right = get_border_chars(style)
+    width = max(len(row) for row in grid) + len(left) + len(right)
+    return ([top * width]
+            + [left + row.ljust(width - len(left) - len(right)) + right for row in grid]
+            + [bottom * width])
 
 
 def create_fancy_border(grid: List[str], char: str) -> List[str]:
@@ -630,7 +653,8 @@ class SmartGenerator:
     # Available border styles
     BORDER_STYLES = [
         'none', 'simple', 'double', 'dashed', 'dotted', 'thick',
-        'bold', 'fancy', 'rounded', '3d', 'shadow', 'double_line'
+        'bold', 'fancy', 'rounded', '3d', 'shadow', 'double_line',
+        'wavy', 'light', 'star', 'plus'
     ]
     
     # Available fonts

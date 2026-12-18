@@ -757,19 +757,24 @@ def generate_gradient_fill(width: int, height: int) -> str:
 # BORDER STYLES
 # =============================================================================
 
+# Frame characters of the styles drawn from four characters: top, bottom, left, right.
+# Banners and boxes use them directly; shapes use them for the names that
+# `smart_generator.apply_border` has no frame of its own for (wavy, light, star, plus).
+BORDER_CHARS = {
+    'simple': ('#', '#', '#', '#'),
+    'double': ('=', '=', '||', '||'),  # Double lines
+    'dashed': ('-', '-', '|', '|'),
+    'wavy': ('~', '~', '{', '}'),
+    'bold': ('█', '█', '█', '█'),
+    'light': ('.', '.', '.', '.'),
+    'star': ('*', '*', '*', '*'),
+    'plus': ('+', '+', '+', '+'),
+}
+
+
 def get_border_chars(style: str):
-    """Get border characters for a given style."""
-    border_styles = {
-        'simple': ('#', '#', '#', '#'),  # top, bottom, left, right
-        'double': ('=', '=', '||', '||'),  # Double lines
-        'dashed': ('-', '-', '|', '|'),
-        'wavy': ('~', '~', '{', '}'),
-        'bold': ('█', '█', '█', '█'),
-        'light': ('.', '.', '.', '.'),
-        'star': ('*', '*', '*', '*'),
-        'plus': ('+', '+', '+', '+'),
-    }
-    return border_styles.get(style, border_styles['simple'])
+    """Get border characters (top, bottom, left, right) for a given style."""
+    return BORDER_CHARS.get(style, BORDER_CHARS['simple'])
 
 
 # =============================================================================

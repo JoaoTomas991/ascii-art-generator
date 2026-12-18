@@ -62,6 +62,12 @@ jobs:
         run: |
           python -c "from ascii_art_generator.cli import ENCommandParser; p = ENCommandParser(); print('Parser tests: OK')"
 
+      # A border name the parser accepts must be drawn by something: a name
+      # that is only declared silently does nothing.
+      - name: Check every border style the parser accepts is implemented
+        run: |
+          python -c "from ascii_art_generator.cli import ENCommandParser; from ascii_art_generator.smart_generator import SmartGenerator; missing = set(ENCommandParser.BORDER_STYLE_SYNONYMS) - set(SmartGenerator.BORDER_STYLES); assert not missing, 'unimplemented border styles: %s' % sorted(missing); print('Border styles: OK')"
+
       - name: Verify the installed command-line entry point
         run: ascii-art-generator --help
 

@@ -6,6 +6,11 @@ All notable changes to this project are listed here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- Every border style now works on shapes, banners and boxes. `wavy`, `light`, `star` and `plus` used to do nothing on a shape (`draw a rectangle 6x3 with border wavy` printed no frame), and `fancy`, `rounded`, `dotted`, `thick`, `3d`, `shadow` and `double_line` used to fall back to the `#` frame on a banner or a box. There are 16 styles now, up from 12 for shapes. Output for the styles that already worked is unchanged.
+- `with dotted border`, `with plus border`, `with cross border` and `with shadow border` are read as borders. They used to be read as a fill or a font, and on a banner the word ended up in the text. A banner or box text also stops before a trailing `with`: `make a banner hello with border dotted` gives `HELLO`, where it used to give `HELLO WITH`.
+
 ## [1.1.0] - 2026-11-28
 
 ### Added
