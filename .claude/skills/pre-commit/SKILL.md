@@ -16,6 +16,11 @@ git status --short
 git diff HEAD --stat -- ascii_art_generator/
 ```
 
+If that diff is empty but the work is already committed on a branch (a
+pre-PR check), use the branch range instead and give it to `pitfall-reviewer`
+too: `git diff $(git merge-base origin/main HEAD)...HEAD --stat --
+ascii_art_generator/`.
+
 If nothing under `ascii_art_generator/` changed (docs, skills, CI only),
 skip the agents and say so: there is nothing for them to check.
 
@@ -33,7 +38,8 @@ on both), launch:
 - `generator-tester` — "Run the regression battery on the current working
   tree and report PASS/FAIL."
 - `pitfall-reviewer` — "Review the pending diff (`git diff HEAD --
-  ascii_art_generator/`) for the six known bug patterns."
+  ascii_art_generator/`, or the branch range if the change is committed) for the
+  seven known bug patterns."
 
 Their checks are independent (one runs the CLI, the other reads the diff),
 so running them one after the other only costs time.

@@ -59,6 +59,30 @@ broken.
   for that shape, or the number is silently dropped (this happened to
   `spiral`: numbers were stored under `radius` but read from `size`).
 
+## Words that mean two things
+
+`dotted`, `plus` and `cross` are borders and fills, `shadow` is a border and a
+font, `star`, `box` and `simple` are borders and shapes, and `light` is a
+border and the start of the color `light blue`. Any of them can also be a word
+of a banner or box text. A new rule that claims one of these words (a
+`token in self.border_to_key` test, a new stop word in the text loop) changes
+what the other meanings do. What the parser does today, and must keep doing:
+
+- `<style> border` is a border only after `with` (`_is_postfix_border`), and
+  not when a border style follows `border` (`dotted border double` is a fill
+  and a border). `box first light border fancy` keeps `LIGHT` in the text.
+- `light <color>` is a color, unless `border`/`edge` comes right after it.
+- On a shape, a bare `wavy`, `light`, `star` or `plus` is not a frame; it
+  needs `border` or `edge` in the command. A `box` that becomes a rectangle
+  (`draw a box 10x5`) follows the shape rule.
+- `with shadow border` on text sets the font too, because text art reads only
+  the font.
+
+`make test` has end-to-end checks for these. When you change border parsing,
+add the command that broke to the "Border parsing tests" line of the
+Makefile, run `pitfall-reviewer` (pattern 7) and compare against the base
+with `git archive`, since this class of bug does not show in a code read.
+
 ## Adding a new shape/style — checklist
 
 1. Implement the generator function in `ascii_art.py` (base) or
@@ -80,7 +104,7 @@ broken.
    when you just want confirmation without spending main-conversation
    context on the run).
 7. Before committing, consider the other audit subagents: `pitfall-reviewer`
-   (reviews the diff for this project's 6 recurring bug patterns — cheap,
+   (reviews the diff for this project's 7 recurring bug patterns — cheap,
    worth running on most changes), `shape-coverage-auditor` (exhaustive
    reachability sweep across every synonym — worth it after adding several
    shapes or before a release), and `docs-sync-auditor` (catches drift
