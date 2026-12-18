@@ -47,15 +47,16 @@ On Linux and macOS:
 make test
 ```
 
-Everywhere, including Windows, the same two checks without `make`:
+Everywhere, including Windows, the first two checks without `make`:
 
 ```bash
 python -c "from ascii_art_generator.ascii_art import draw_rectangle, draw_circle, draw_heart, draw_diamond, text_to_ascii; print('Import tests: OK')"
 python -c "from ascii_art_generator.cli import ENCommandParser; p = ENCommandParser(); print('Parser tests: OK')"
 ```
 
-Runs a smoke test against the main imports and the command parser. CI runs
-these on Windows, Linux, and macOS against Python 3.12, 3.13, and 3.14; see
+Runs a smoke test against the main imports and the command parser. `make test`
+also checks that every border style the parser accepts is drawn, and runs a few
+border-parsing cases. CI runs the first three on Windows, Linux, and macOS against Python 3.12, 3.13, and 3.14; see
 [`.github/workflows/ci.yml`](../.github/workflows/ci.yml).
 
 ## Browser version
