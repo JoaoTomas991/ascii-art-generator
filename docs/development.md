@@ -65,8 +65,9 @@ The live site is <https://joaotomas991.github.io/ascii-art-generator/>.
 
 The `web/` folder is a static page that runs the real generator inside your
 browser through [Pyodide](https://pyodide.org) (Python compiled to WebAssembly).
-Type the same English commands, pick an example, or convert an image; nothing
-is uploaded anywhere. The first visit downloads about 10 MB of Python runtime.
+The **Draw** tab takes the same English commands or an example; the **Image**
+tab (`#image` in the URL) converts a picture with the `convert image` options.
+Both show the result in one panel, and nothing is uploaded anywhere. The first visit downloads about 10 MB of Python runtime.
 
 ```bash
 make web            # builds _site/ and serves it on http://localhost:8000

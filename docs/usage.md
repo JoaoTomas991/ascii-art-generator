@@ -45,8 +45,11 @@ ascii-art-generator "write HELLO with font banner"
 
 ## In the browser
 
-Open <https://joaotomas991.github.io/ascii-art-generator/>, type the same commands or click an example, and
-convert an image from your computer; nothing is uploaded. **Copy text** copies the drawing as plain text. **Copy as image** copies it as a PNG picture, which is the way to share a drawing in WhatsApp, Telegram or another chat app: pasted as text it loses its colours and wraps on a phone screen, and a picture does neither. A browser that cannot copy images downloads the file instead. After you run a command, **Copy link** copies a URL
+Open <https://joaotomas991.github.io/ascii-art-generator/>. The **Draw** tab takes the same commands as the
+terminal, or click an example. The **Image** tab converts a picture from your computer (drop it on the box or
+click to choose it) with the options of `convert image`: width, ramp, contrast, gamma, true colour, auto contrast,
+invert, dither, edges, braille and crop. Nothing is uploaded. Both tabs show the result in the same panel.
+`https://joaotomas991.github.io/ascii-art-generator/#image` opens the Image tab. **Copy text** copies the drawing as plain text. **Copy as image** copies it as a PNG picture, which is the way to share a drawing in WhatsApp, Telegram or another chat app: pasted as text it loses its colours and wraps on a phone screen, and a picture does neither. A browser that cannot copy images downloads the file instead. After you run a command, **Copy link** copies a URL
 like `https://joaotomas991.github.io/ascii-art-generator/?cmd=draw+a+heart` that opens the page with that
 command already run. The first visit downloads about 10 MB of Python runtime. For how the page is built and
 published, see [development.md](development.md#browser-version).
@@ -90,5 +93,6 @@ convert image /tmp/photo.png width 80 color
 - No GIF animations (terminal only); colors depend on the terminal's ANSI support.
 - The `"and"` compound-command separator is word-based. A color list after the `color` keyword works (`"with color red and blue"`), but a list without the keyword (`"a red and blue heart"`) is still read as two commands, and only the last color is kept (`"a heart red and blue"` keeps only the first).
 - The menu animation redraws lines that are already on screen, so it needs an interactive terminal at least 66 columns wide, and it only animates the lines still visible. The whole banner and menu fit in about 24 rows at 69 columns or more (3 menu columns), and about 29 rows at 66 to 68 columns (2 columns). Otherwise the banner is drawn static.
-- The browser version refuses any size above 300, so a typo cannot freeze the tab.
+- The browser version refuses any size above 300, so a typo cannot freeze the tab. The Image tab keeps the width between 10 and 200 columns; the terminal has no such cap.
+- In the browser, **Copy link** only reproduces a Draw command. After an image conversion the link has no `?cmd=`, because the picture exists only in that tab, and a `?cmd=` link always opens Draw even with `#image` in it.
 - `teach` can only alias a new word to one of the 5 built-in moods, and it cannot create a new mood or a new visual effect.

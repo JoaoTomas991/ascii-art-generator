@@ -19,8 +19,13 @@ const $ = (selector) => document.querySelector(selector);
 const els = {
   form: $("#command-form"), input: $("#command"), run: $("#run"), status: $("#status"),
   output: $("#output"), chips: $("#chips"), copyText: $("#copy-text"), copyImage: $("#copy-image"), copyLink: $("#copy-link"),
+  tabs: document.querySelectorAll(".tab"), tabList: $(".tabs"),
   imageForm: $("#image-form"), imageFile: $("#image-file"), imageWidth: $("#image-width"),
-  imageColor: $("#image-color"), imageRun: $("#image-run"),
+  imageRamp: $("#image-ramp"), imageContrast: $("#image-contrast"), imageGamma: $("#image-gamma"),
+  imageCrop: ["#crop-left", "#crop-top", "#crop-width", "#crop-height"].map($),
+  // checkbox id -> the word the `convert image` command uses for it
+  imageFlags: Object.fromEntries(["color", "auto", "invert", "dither", "edges", "braille"].map((word) => [word, $(`#image-${word}`)])),
+  dropzone: $("#dropzone"), imagePreview: $("#image-preview"), dzTitle: $("#dz-title"), dzHint: $("#dz-hint"),
 };
 
 let runCommand = null;      // set once Python is ready
@@ -180,11 +185,35 @@ function setStatus(message, isError = false) {
   els.status.classList.toggle("error", isError);
 }
 
+// Everything that needs Python to be loaded carries data-needs-python (in the page) or is a chip.
 function setReady(ready) {
-  for (const el of [els.input, els.run, els.copyText, els.copyImage, els.copyLink, els.imageFile, els.imageRun]) {
-    el.disabled = !ready;
+  document.querySelectorAll("[data-needs-python], .chip").forEach((el) => { el.disabled = !ready; });
+}
+
+// --- tabs ----------------------------------------------------------------
+const TAB_NAMES = ["draw", "image"];
+
+let shownCommand = "";   // the Draw command behind the current result, for "Copy link"; empty after an image
+
+function selectTab(name, { focus = false, updateHash = true } = {}) {
+  if (!TAB_NAMES.includes(name)) name = "draw";
+  els.tabs.forEach((tab) => {
+    const on = tab.dataset.tab === name;
+    tab.setAttribute("aria-selected", String(on));
+    tab.tabIndex = on ? 0 : -1;
+    if (on && focus) tab.focus();
+  });
+  document.querySelectorAll(".panel").forEach((panel) => { panel.hidden = panel.id !== `panel-${name}`; });
+  document.querySelectorAll("[data-for]").forEach((el) => { el.hidden = el.dataset.for !== name; });
+  document.body.dataset.tab = name;
+  if (updateHash) {
+    const url = new URL(location.href);
+    url.hash = name === "image" ? "image" : "";
+    // A ?cmd= link always opens Draw, so leaving it next to #image would make "Copy link" reopen the wrong tab.
+    if (name === "image") url.searchParams.delete("cmd");
+    else if (shownCommand) url.searchParams.set("cmd", shownCommand);
+    replaceUrl(url);
   }
-  document.querySelectorAll(".chip").forEach((chip) => { chip.disabled = !ready; });
 }
 
 function show(raw) {
@@ -196,10 +225,11 @@ function show(raw) {
   document.body.dataset.rendered = String(lastText.length);    // handy for automated checks
 }
 
-function execute(command, { remember = true } = {}) {
+// updateUrl: false for runs that cannot be shared as a link (an uploaded image lives in a temp path).
+function execute(command, { remember = true, updateUrl = true } = {}) {
   command = command.trim();
   if (!command || !runCommand) return;
-  els.input.value = command;
+  if (updateUrl) els.input.value = command;
   setStatus("Running...");
   // let the browser paint "Running..." before the (synchronous) Python call
   setTimeout(() => {
@@ -214,8 +244,10 @@ function execute(command, { remember = true } = {}) {
     if (remember && commandHistory[commandHistory.length - 1] !== command) commandHistory.push(command);
     if (commandHistory.length > 200) commandHistory.shift();
     historyPos = commandHistory.length;
+    shownCommand = updateUrl ? command : "";
     const url = new URL(location.href);
-    url.searchParams.set("cmd", command);
+    if (updateUrl) url.searchParams.set("cmd", command);
+    else url.searchParams.delete("cmd");
     replaceUrl(url);
   }, 20);
 }
@@ -272,13 +304,21 @@ async function boot() {
   const bridge = pyodide.pyimport("ascii_art_generator.web_bridge");
   runCommand = (command) => bridge.run_command(command);
 
+  // The ramps come from the generator itself, so this list cannot drift from the code.
+  try {
+    const ramps = pyodide.pyimport("ascii_art_generator.image_art").get_available_ramps().toJs();
+    els.imageRamp.replaceChildren(...ramps.map((name) => new Option(name, name)));
+  } catch (error) {
+    console.warn("could not list the image ramps, keeping the default:", error);
+  }
+
   setReady(true);
   setStatus("Ready.");
   document.body.dataset.ready = "true";
 
   const initial = new URL(location.href).searchParams.get("cmd");
   if (initial) execute(initial, { remember: false });
-  else els.input.focus();
+  else if (document.body.dataset.tab !== "image") els.input.focus();
 }
 
 // --- events --------------------------------------------------------------
@@ -353,17 +393,95 @@ els.copyImage.addEventListener("click", async () => {
 });
 els.copyLink.addEventListener("click", () => copy(location.href, els.copyLink, "Copied"));
 
+// --- image tab -------------------------------------------------------------
+const NUMBER = /^(\d+(\.\d+)?|\.\d+)$/;      // what `convert image` accepts for contrast, gamma and crop
+
+// The options after the file path, written the way `convert image` reads them, or { error }.
+function imageOptions() {
+  const parts = [`width ${Math.min(200, Math.max(10, parseInt(els.imageWidth.value, 10) || 80))}`];
+  for (const [word, box] of Object.entries(els.imageFlags)) if (box.checked) parts.push(word);
+
+  for (const [name, input, example] of [["contrast", els.imageContrast, "1.5"], ["gamma", els.imageGamma, "0.8"]]) {
+    const raw = input.value.trim();
+    if (!raw) continue;
+    if (!NUMBER.test(raw) || Number(raw) <= 0) return { error: `${name} must be a number above 0, such as ${example}.` };
+    parts.push(`${name} ${raw}`);
+  }
+
+  if (els.imageRamp.value && els.imageRamp.value !== "standard") parts.push(`ramp ${els.imageRamp.value}`);
+
+  const crop = els.imageCrop.map((input) => input.value.trim());
+  const filled = crop.filter(Boolean).length;
+  if (filled && filled < 4) return { error: "Fill all four crop boxes (left, top, width, height) or leave them empty." };
+  if (filled) {
+    const [left, top, width, height] = crop;
+    if (!crop.every((value) => NUMBER.test(value) && Number(value) <= 100) || !Number(width) || !Number(height)) {
+      return { error: "Crop values are percentages from 0 to 100, and the width and height must be above 0." };
+    }
+    parts.push(`crop ${left} ${top} ${width} ${height}`);
+  }
+  return { text: parts.join(" ") };
+}
+
+const formatSize = (bytes) => (bytes < 1024 * 1024 ? `${Math.max(1, Math.round(bytes / 1024))} KB` : `${(bytes / 1024 / 1024).toFixed(1)} MB`);
+
+let previewUrl = null;
+function showFile(file) {
+  if (previewUrl) URL.revokeObjectURL(previewUrl);
+  previewUrl = file ? URL.createObjectURL(file) : null;
+  els.imagePreview.hidden = !file;
+  if (file) els.imagePreview.src = previewUrl;
+  els.dzTitle.textContent = file ? file.name : "Drop an image here";
+  els.dzHint.textContent = file ? `${formatSize(file.size)}. Click or drop another image to replace it.` : "or click to choose a file";
+}
+els.imageFile.addEventListener("change", () => showFile(els.imageFile.files[0]));
+
+for (const type of ["dragenter", "dragover"]) {
+  els.dropzone.addEventListener(type, (event) => {
+    event.preventDefault();
+    if (!els.imageFile.disabled) els.dropzone.classList.add("dragover");
+  });
+}
+for (const type of ["dragleave", "drop"]) {
+  els.dropzone.addEventListener(type, () => els.dropzone.classList.remove("dragover"));
+}
+els.dropzone.addEventListener("drop", (event) => {
+  event.preventDefault();
+  if (els.imageFile.disabled) return;
+  const file = [...event.dataTransfer.files].find((candidate) => candidate.type.startsWith("image/"));
+  if (!file) { setStatus("That is not an image file.", true); return; }
+  const transfer = new DataTransfer();
+  transfer.items.add(file);
+  els.imageFile.files = transfer.files;
+  showFile(file);
+});
+
 els.imageForm.addEventListener("submit", async (event) => {
   event.preventDefault();
   const file = els.imageFile.files[0];
   if (!file) { setStatus("Choose an image first.", true); return; }
+  const options = imageOptions();
+  if (options.error) { setStatus(options.error, true); return; }
   setStatus("Converting...");
   const bytes = new Uint8Array(await file.arrayBuffer());
   const path = "/tmp/upload" + (file.name.match(/\.[A-Za-z0-9]+$/)?.[0] ?? "");
   pyodide.FS.writeFile(path, bytes);
-  const width = Math.min(200, Math.max(10, parseInt(els.imageWidth.value, 10) || 80));
-  execute(`convert image ${path} width ${width}${els.imageColor.checked ? " color" : ""}`, { remember: false });
+  execute(`convert image ${path} ${options.text}`, { remember: false, updateUrl: false });
 });
+
+// --- tab events and start-up -------------------------------------------------
+els.tabs.forEach((tab) => tab.addEventListener("click", () => selectTab(tab.dataset.tab)));
+els.tabList.addEventListener("keydown", (event) => {
+  const index = TAB_NAMES.indexOf(document.body.dataset.tab);
+  const target = { ArrowRight: index + 1, ArrowLeft: index - 1, Home: 0, End: TAB_NAMES.length - 1 }[event.key];
+  if (target === undefined) return;
+  event.preventDefault();
+  selectTab(TAB_NAMES[(target + TAB_NAMES.length) % TAB_NAMES.length], { focus: true });
+});
+
+// A shared ?cmd= link is always a drawing; #image opens the image tab.
+const params = new URL(location.href).searchParams;
+selectTab(!params.get("cmd") && location.hash === "#image" ? "image" : "draw");
 
 buildChips();
 setReady(false);

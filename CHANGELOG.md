@@ -6,6 +6,15 @@ All notable changes to this project are listed here. The format follows
 
 ## [Unreleased]
 
+## [2.0.0] - 2026-12-18
+
+The major version marks the new browser interface. Terminal commands and their output are the same as in 1.1.1.
+
+### Changed
+
+- Browser version: new dark neon look (gradient glows, glass panels, a terminal-style result window), and two tabs, **Draw** and **Image**, that share one result panel. Open the Image tab directly with `#image` in the URL; a `?cmd=` link still opens Draw.
+- Browser version, Image tab: drag and drop, a thumbnail of the chosen file, and every `convert image` option: width, ramp, contrast, gamma, true colour, auto contrast, invert, dither, edges, braille and crop. They build the same `convert image ...` command the terminal parses. The result of an image conversion is not written to the `?cmd=` link, because the uploaded file only exists in that tab.
+
 ## [1.1.1] - 2026-12-18
 
 ### Changed
@@ -60,7 +69,8 @@ First public release.
 
 - The project is now called ASCII Art Generator. It was called ASCII Generator during development, and `ascii-generator` is kept as an alias for the command.
 
-[Unreleased]: https://github.com/JoaoTomas991/ascii-art-generator/compare/v1.1.1...HEAD
+[Unreleased]: https://github.com/JoaoTomas991/ascii-art-generator/compare/v2.0.0...HEAD
+[2.0.0]: https://github.com/JoaoTomas991/ascii-art-generator/compare/v1.1.1...v2.0.0
 [1.1.1]: https://github.com/JoaoTomas991/ascii-art-generator/compare/v1.1.0...v1.1.1
 [1.1.0]: https://github.com/JoaoTomas991/ascii-art-generator/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/JoaoTomas991/ascii-art-generator/releases/tag/v1.0.0
