@@ -193,6 +193,8 @@ function setReady(ready) {
 // --- tabs ----------------------------------------------------------------
 const TAB_NAMES = ["draw", "image"];
 
+let shownCommand = "";   // the Draw command behind the current result, for "Copy link"; empty after an image
+
 function selectTab(name, { focus = false, updateHash = true } = {}) {
   if (!TAB_NAMES.includes(name)) name = "draw";
   els.tabs.forEach((tab) => {
@@ -209,6 +211,7 @@ function selectTab(name, { focus = false, updateHash = true } = {}) {
     url.hash = name === "image" ? "image" : "";
     // A ?cmd= link always opens Draw, so leaving it next to #image would make "Copy link" reopen the wrong tab.
     if (name === "image") url.searchParams.delete("cmd");
+    else if (shownCommand) url.searchParams.set("cmd", shownCommand);
     replaceUrl(url);
   }
 }
@@ -241,6 +244,7 @@ function execute(command, { remember = true, updateUrl = true } = {}) {
     if (remember && commandHistory[commandHistory.length - 1] !== command) commandHistory.push(command);
     if (commandHistory.length > 200) commandHistory.shift();
     historyPos = commandHistory.length;
+    shownCommand = updateUrl ? command : "";
     const url = new URL(location.href);
     if (updateUrl) url.searchParams.set("cmd", command);
     else url.searchParams.delete("cmd");
