@@ -59,6 +59,12 @@ Text to ASCII works, but the result is fixed once it is drawn. Ideas to make it 
 - ~~In `with dotted border`, `with plus border`, `with cross border` and `with shadow border` the word was read as a fill or a font, not as a border.~~ Done.
 - `double` is drawn differently on a banner and on a shape: a banner uses `=` rows with `||` sides, a shape only `=` rows. The same goes for `simple`, `dashed` and `bold`, which both `BORDER_CHARS` and `apply_border` define. The banner's `double` is also uneven: with `width 20` the top row is 20 columns and the side rows 22, because the sides are two characters wide.
 - A one-word banner or box text of `A`, `AN` or `THE` followed by a keyword is lost: `make a banner A with color red` falls back to the default text, because a leading article is skipped whenever anything follows it.
-- `style braille` and `style shaded` are ignored on banners and boxes; only shapes support them.
+- Fill patterns, `style braille` and `style shaded` are ignored on banners and boxes; only shapes support them. `make a banner hello style dotted` prints the plain banner.
+- The `<style> border` form needs a leading `with`. Without it `dotted`, `plus`, `cross` and `shadow` are still read as a fill or a font, and on a banner or box the word ends up in the text: `make a banner hello dotted border` gives the text `HELLO DOTTED`.
+- The text of a banner or box is lost when it comes after a `with <style> border`: `make a banner with light border hello` falls back to the default text.
+- On a banner or box, `with dotted fill` ends up in the text (`make a banner hello with dotted fill` gives `HELLO WITH DOTTED`), while on a shape it is read as a fill.
+- `with double line border` is read as `double`, and on a banner or box the words stay in the text (`HELLO WITH DOUBLE LINE`). `double_line` and `double-line` work.
+- A border name after `style` is read as an unknown fill and does nothing: `draw a heart style wavy` draws the plain heart. Only `border <name>` and `with <name> border` draw a frame.
+- `generate_gradient_fill` in `ascii_art.py` is never called: no command or fill pattern uses it. Remove it or wire it up.
 - `help`, `show examples`, `spinner` and `show a progress bar` work from the menu but not as intelligent-mode commands, although the built-in help text lists two of them.
 - `bright_*` colors work only after the `color` keyword, not before the shape (`draw a bright_red heart`).
