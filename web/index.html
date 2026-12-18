@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>ASCII Art Generator</title>
   <meta name="description" content="Draw ASCII art from plain English commands, right in your browser. The Python generator runs locally through Pyodide; nothing is sent to a server.">
+  <meta name="theme-color" content="#07060f">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%276%27 fill=%27%230d1117%27/%3E%3Ctext x=%2716%27 y=%2722%27 font-family=%27monospace%27 font-size=%2716%27 font-weight=%27bold%27 text-anchor=%27middle%27 fill=%27%23d2a8ff%27%3E%23%3C/text%3E%3C/svg%3E">
   <link rel="stylesheet" href="style.css">
 </head>
@@ -17,45 +18,98 @@
   </header>
 
   <main>
-    <p class="lead">Type a command in plain English, like <button class="inline-example" type="button" data-cmd="draw a heart size 3 color red">draw a heart size 3 color red</button>.
-      The real Python generator runs in your browser, so nothing leaves this page.</p>
+    <div class="tabs" role="tablist" aria-label="What do you want to do?">
+      <button class="tab" id="tab-draw" type="button" role="tab" data-tab="draw"
+              aria-controls="panel-draw" aria-selected="true">Draw</button>
+      <button class="tab" id="tab-image" type="button" role="tab" data-tab="image"
+              aria-controls="panel-image" aria-selected="false" tabindex="-1">Image</button>
+    </div>
 
-    <form id="command-form" autocomplete="off">
-      <label for="command" class="sr-only">Command</label>
-      <span class="prompt" aria-hidden="true">&gt;</span>
-      <input id="command" name="command" type="text" spellcheck="false" autocapitalize="off"
-             placeholder="draw a star 8 color yellow" disabled>
-      <button id="run" type="submit" disabled>Run</button>
-    </form>
+    <section id="panel-draw" class="panel" role="tabpanel" aria-labelledby="tab-draw">
+      <p class="lead">Type a command in plain English, like <button class="inline-example" type="button" data-cmd="draw a heart size 3 color red">draw a heart size 3 color red</button>.
+        The real Python generator runs in your browser, so nothing leaves this page.</p>
+
+      <form id="command-form" autocomplete="off">
+        <label for="command" class="sr-only">Command</label>
+        <span class="prompt" aria-hidden="true">&gt;</span>
+        <input id="command" name="command" type="text" spellcheck="false" autocapitalize="off"
+               placeholder="draw a star 8 color yellow" data-needs-python disabled>
+        <button id="run" type="submit" data-needs-python disabled>Run</button>
+      </form>
+    </section>
+
+    <section id="panel-image" class="panel" role="tabpanel" aria-labelledby="tab-image" hidden>
+      <p class="lead">Turns a PNG or JPG from your computer into ASCII art. The file stays in your browser.</p>
+
+      <form id="image-form">
+        <label id="dropzone" class="dropzone" for="image-file">
+          <input id="image-file" class="sr-only" type="file" accept="image/*" data-needs-python disabled>
+          <img id="image-preview" class="preview" alt="Preview of the chosen image" hidden>
+          <span class="dz-text">
+            <strong id="dz-title">Drop an image here</strong>
+            <span id="dz-hint">or click to choose a file</span>
+          </span>
+        </label>
+
+        <div class="options">
+          <label class="field">Width
+            <input id="image-width" type="number" min="10" max="200" value="80" data-needs-python disabled>
+          </label>
+          <label class="field">Ramp
+            <select id="image-ramp" data-needs-python disabled>
+              <option value="standard">standard</option>
+            </select>
+          </label>
+          <label class="field">Contrast
+            <input id="image-contrast" type="text" inputmode="decimal" placeholder="1.0" data-needs-python disabled>
+          </label>
+          <label class="field">Gamma
+            <input id="image-gamma" type="text" inputmode="decimal" placeholder="1.0" data-needs-python disabled>
+          </label>
+        </div>
+
+        <fieldset class="checks">
+          <legend class="sr-only">Style</legend>
+          <label class="check" title="Keep the colours of the picture (24-bit colour per character)"><input id="image-color" type="checkbox" data-needs-python disabled> True colour</label>
+          <label class="check" title="Stretch the contrast automatically"><input id="image-auto" type="checkbox" data-needs-python disabled> Auto contrast</label>
+          <label class="check" title="Swap light and dark"><input id="image-invert" type="checkbox" data-needs-python disabled> Invert</label>
+          <label class="check" title="Floyd-Steinberg dithering, for smoother shading"><input id="image-dither" type="checkbox" data-needs-python disabled> Dither</label>
+          <label class="check" title="Keep the outlines sharp"><input id="image-edges" type="checkbox" data-needs-python disabled> Edges</label>
+          <label class="check" title="Draw with Unicode Braille dots (needs a font with Braille glyphs)"><input id="image-braille" type="checkbox" data-needs-python disabled> Braille</label>
+        </fieldset>
+
+        <details class="crop">
+          <summary>Crop (optional, in % of the image)</summary>
+          <div class="crop-grid">
+            <label class="field">Left <input id="crop-left" type="text" inputmode="decimal" placeholder="0" data-needs-python disabled></label>
+            <label class="field">Top <input id="crop-top" type="text" inputmode="decimal" placeholder="0" data-needs-python disabled></label>
+            <label class="field">Width <input id="crop-width" type="text" inputmode="decimal" placeholder="100" data-needs-python disabled></label>
+            <label class="field">Height <input id="crop-height" type="text" inputmode="decimal" placeholder="100" data-needs-python disabled></label>
+          </div>
+        </details>
+
+        <button id="image-run" type="submit" data-needs-python disabled>Convert</button>
+      </form>
+    </section>
 
     <p id="status" class="status" role="status">Loading Python (first visit downloads about 10 MB)...</p>
 
     <section class="output-wrap" aria-label="Result">
       <div class="output-bar">
-        <span>Result</span>
+        <span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>
+        <span class="bar-title">Result</span>
         <span class="actions">
-          <button id="copy-text" type="button" disabled>Copy text</button>
-          <button id="copy-image" type="button" disabled title="Copies the drawing as a picture for WhatsApp, Telegram and other chats: it keeps the colours and the shape on any screen, including a phone">Copy as image</button>
-          <button id="copy-link" type="button" disabled>Copy link</button>
+          <button id="copy-text" type="button" data-needs-python disabled>Copy text</button>
+          <button id="copy-image" type="button" data-needs-python disabled title="Copies the drawing as a picture for WhatsApp, Telegram and other chats: it keeps the colours and the shape on any screen, including a phone">Copy as image</button>
+          <button id="copy-link" type="button" data-needs-python disabled>Copy link</button>
         </span>
       </div>
       <pre id="output" class="output" aria-live="polite" tabindex="0">Pick an example below or type your own command.</pre>
     </section>
 
-    <section class="examples" aria-label="Examples">
+    <section class="examples" data-for="draw" aria-label="Examples">
       <h2>Try one</h2>
       <div id="chips"></div>
-    </section>
-
-    <section class="image-box" aria-label="Convert an image">
-      <h2>Convert an image</h2>
-      <p>Turns a PNG or JPG from your computer into ASCII art. The file stays in your browser.</p>
-      <form id="image-form">
-        <input id="image-file" type="file" accept="image/*" disabled>
-        <label>Width <input id="image-width" type="number" min="10" max="200" value="80"></label>
-        <label class="check"><input id="image-color" type="checkbox"> True colour</label>
-        <button id="image-run" type="submit" disabled>Convert</button>
-      </form>
     </section>
   </main>
 

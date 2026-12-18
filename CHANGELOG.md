@@ -6,6 +6,11 @@ All notable changes to this project are listed here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- Browser version: new dark neon look (gradient glows, glass panels, a terminal-style result window), and two tabs, **Draw** and **Image**, that share one result panel. Open the Image tab directly with `#image` in the URL; a `?cmd=` link still opens Draw.
+- Browser version, Image tab: drag and drop, a thumbnail of the chosen file, and every `convert image` option: width, ramp, contrast, gamma, true colour, auto contrast, invert, dither, edges, braille and crop. They build the same `convert image ...` command the terminal parses. The result of an image conversion is not written to the `?cmd=` link, because the uploaded file only exists in that tab.
+
 ## [1.1.1] - 2026-12-18
 
 ### Changed
