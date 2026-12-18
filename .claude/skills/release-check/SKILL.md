@@ -34,7 +34,7 @@ In **one** message, with `run_in_background: false`, launch:
   through the real pipeline.
 - `docs-sync-auditor` — README/docs/CLAUDE/AGENTS/`ascii-art` skill claims
   against the code.
-- `pitfall-reviewer` — the six known bug patterns, on
+- `pitfall-reviewer` — the seven known bug patterns, on
   `git diff <last-tag>..HEAD -- ascii_art_generator/`. With no previous
   tag there is no meaningful range: skip this agent and say so in the
   report (each PR should already have had it via `pre-commit`).
@@ -84,3 +84,25 @@ Verdict: **ready** only when nothing blocks. Otherwise list the blocking
 items with how to reproduce each, and ask the user which to fix before
 releasing. Fixes go through the normal flow (a branch, the `pre-commit`
 skill, a PR), and the release check is rerun on the result.
+
+## 4. Cutting the release (only when the user asks for it)
+
+The check itself never tags. When the user then asks for the release, this
+is the order that worked for v1.1.1:
+
+1. Branch `release/vX.Y.Z` from an up-to-date `main`. Bump the version in
+   `setup.py` and `ascii_art_generator/__init__.py` (the Makefile reads it from
+   the package), turn `[Unreleased]` in `CHANGELOG.md` into
+   `[X.Y.Z] - <date>` with an empty `[Unreleased]` above it, and update the
+   compare links at the bottom. Run `make test` and `make version`.
+2. Commit, push, open the PR and wait for all CI checks (three operating
+   systems, Python 3.12 to 3.14) before merging with a merge commit.
+3. Update `main`, then create the tag as an annotated one on the merge
+   commit (`git tag -a vX.Y.Z -m vX.Y.Z <merge-commit>`) and push it. The tag
+   starts `build-executables.yml`, which builds the three executables and
+   creates the GitHub Release.
+4. Wait for that workflow (`gh run watch`), then check
+   `gh release view vX.Y.Z` lists the three assets and is not a draft.
+
+Pushing a tag is public and hard to undo, so do 3 only after the user has
+asked for the release, not just for the check.

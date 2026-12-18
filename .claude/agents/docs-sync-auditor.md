@@ -65,6 +65,14 @@ names the generator really supports (for example
 `SmartGenerator.BORDER_STYLES`). A synonym that maps to a name with no
 implementation is a silent no-op; flag it with the command that shows it.
 
+### What the checks run
+
+Docs describe what `make test` and CI check (`AGENTS.md`,
+`docs/development.md`). Compare that text with the `test` target in the
+`Makefile` and the steps in `.github/workflows/ci.yml`. The two can differ on
+purpose (Windows has no `make`), but the docs must say which checks each one
+runs, and a check that exists in only one of them should be named as such.
+
 ### Version consistency
 
 The version is written in more than one place. Print every one and flag any

@@ -50,6 +50,11 @@ output visibly violates the property.
 | `draw a heart size 4 style shaded color red` | output contains Braille characters (U+2800 to U+28FF) and red ANSI codes, and has the same number of lines and the same width as `draw a heart size 4` |
 | `make a rectangle 8x4 color red and blue` | the four rows alternate between two different ANSI color codes, and the shape is one rectangle, not two commands |
 | `draw a red heart` | red ANSI codes present, and the output has the same shape as `draw a heart` |
+| `box first light border fancy` | the box text is `FIRST LIGHT`, not `FIRST` (a word that is also a border style stays text) |
+| `draw a heart size 2 dotted border double` | the heart is dotted, not solid, and framed with `=` rows |
+| `write hello with shadow border` | rendered in the shadow font, not the default small one |
+| `draw a heart size 2 light blue` | blue ANSI codes, and the same shape as `draw a heart size 2` (no frame of dots) |
+| `draw a tree 6 with a star` | the same output as `draw a tree 6` (a bare `star` is not a frame on a shape) |
 
 ## 3. Image to ASCII
 
