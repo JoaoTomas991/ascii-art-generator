@@ -647,6 +647,27 @@ class ENCommandParser:
             return True
         return self._parse_single_command(part) is None
 
+    def _is_postfix_border(self, tokens: List[str], i: int) -> bool:
+        """True if tokens[i:i+2] name a border postfix, as in "with dotted border".
+
+        Only after "with" (and an optional article): in "first light border
+        fancy" the word "light" is text. In "with dotted border double" the
+        word "border" belongs to the style that follows it, unless that word
+        starts a color ("with dotted border light blue").
+        """
+        if i + 1 >= len(tokens) or tokens[i] not in self.border_to_key \
+                or tokens[i + 1] not in ('border', 'edge'):
+            return False
+        lead = i - 1
+        if lead > 0 and tokens[lead] in ('a', 'an', 'the'):
+            lead -= 1
+        if lead < 0 or tokens[lead] != 'with':
+            return False
+        rest = tokens[i + 2:i + 4]
+        if not rest or rest[0] not in self.border_to_key:
+            return True
+        return rest[0] == 'light' and len(rest) == 2 and self._color_key(rest[1]) is not None
+
     def _color_key(self, word: str) -> Optional[str]:
         """The color a word names, or None. Also the bright_*/light_* names, which have no synonyms."""
         if word in self.color_to_key:
@@ -773,8 +794,11 @@ class ENCommandParser:
                     # A border named before the word "border" ("with dotted
                     # border"): dotted, plus, cross and shadow are also fill or
                     # font words, which would otherwise win below.
-                    if token in self.border_to_key and next_token in ('border', 'edge'):
+                    if self._is_postfix_border(remaining, i):
                         params['border'] = self.border_to_key[token]
+                        # Text art reads only the font: "write hi with shadow border"
+                        if token in self.font_to_key:
+                            params['font'] = self.font_to_key[token]
                         i += 2
                         continue
 
@@ -859,7 +883,17 @@ class ENCommandParser:
                     i += 1
                     continue
                 
-                if token in self.border_to_key:
+                # "light blue" is a color, not a light border, unless the
+                # border is named after it ("with light blue border").
+                light_color = token == 'light' and i + 1 < len(remaining) \
+                    and self._color_key(remaining[i + 1]) is not None \
+                    and remaining[i + 2:i + 3] not in (['border'], ['edge'])
+                # On a shape these words describe the drawing ("a tree with a
+                # star"): they are a frame only if a border is mentioned.
+                bare_word = shape not in ('banner', 'box') \
+                    and self.border_to_key.get(token) in ('wavy', 'light', 'star', 'plus') \
+                    and not {'border', 'edge'} & set(remaining)
+                if token in self.border_to_key and not light_color and not bare_word:
                     params['border'] = self.border_to_key[token]
                     i += 1
                     continue
@@ -954,6 +988,10 @@ class ENCommandParser:
                     content.append(tok)
             if content and all(re.fullmatch(r'\d+(x\d+)?|x|by', t) for t in content):
                 command_name = 'rectangle'
+                # It is a shape after all, so the bare-word rule above applies
+                if params.get('border') in ('wavy', 'light', 'star', 'plus') \
+                        and not {'border', 'edge'} & set(tokens):
+                    del params['border']
 
         # Build params with numbers
         final_params = params.copy()
@@ -1060,8 +1098,7 @@ class ENCommandParser:
             text_end = text_start
             while text_end < len(tokens) and tokens[text_end] not in stop_words:
                 # "hello with dotted border": the border word ends the text too
-                if tokens[text_end] in self.border_to_key and text_end + 1 < len(tokens) \
-                        and tokens[text_end + 1] in ('border', 'edge'):
+                if self._is_postfix_border(tokens, text_end):
                     break
                 text_end += 1
             # The text ended on a keyword, so the "with" that led up to it
