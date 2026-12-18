@@ -43,7 +43,7 @@ See [README.md](README.md) for an overview and [docs/usage.md](docs/usage.md) fo
 make test
 ```
 
-Runs a smoke test against the main imports (`ascii_art.py`) and the command parser (`ENCommandParser`). There is no automated test suite (pytest/unittest) — when changing behavior, always validate with real commands via `python3 run.py "..."` before considering the work done.
+Runs a smoke test against the main imports (`ascii_art.py`) and the command parser (`ENCommandParser`), checks that every border style the parser accepts is drawn, and runs a few border-parsing cases. There is no automated test suite (pytest/unittest) — when changing behavior, always validate with real commands via `python3 run.py "..."` before considering the work done.
 
 ## Code structure
 
