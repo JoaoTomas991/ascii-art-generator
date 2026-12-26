@@ -178,7 +178,7 @@ The only place in the project with a third-party dependency (Pillow, in
 
 ## Command syntax (natural language, English)
 
-`ENCommandParser` extracts number(s), character, color, font and style from free text, and supports compound commands separated by `"and"` (each part is parsed independently by `_parse_single_command`, through `_split_compound_command`). Valid examples:
+`ENCommandParser` extracts number(s), color, font and style from free text (the drawing character is always `#`; `extract_char` is not called), and supports compound commands separated by `"and"` (each part is parsed independently by `_parse_single_command`, through `_split_compound_command`). Valid examples:
 
 ```
 draw a rectangle 10x5

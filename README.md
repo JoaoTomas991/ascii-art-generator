@@ -30,7 +30,7 @@ No Python? Download a ready-made executable for Windows, macOS (Apple Silicon) o
 
 - **Shapes:** rectangle, circle, triangle, heart, diamond, spiral, tree, star, hexagon, oval, arrow, pentagon, butterfly, flower.
 - **Text:** `write HELLO with font slant`, with real FIGlet fonts when `pyfiglet` is installed.
-- **Styling:** colors (including `rainbow` and lists such as `color red and blue`), 32 fill patterns and several border styles. `style braille` and `style shaded` redraw a shape in Braille dots, with smoother edges and shading.
+- **Styling:** colors (including `rainbow` and lists such as `color red and blue`), 32 fill patterns and 16 border styles. `style braille` and `style shaded` redraw a shape in Braille dots, with smoother edges and shading.
 - **Emoji and animals:** a face with a mood (`draw a sad emoji`), or a cat, dog, rabbit, owl and more.
 - **Images:** `convert image photo.png width 80 color` turns a picture into colored ASCII. Options for tone (`auto`, `contrast N`, `gamma N`, `dither`, `invert`), edges (`edges`), a region (`crop L T W H`), the character set (`ramp NAME`) and Braille dots (`braille`).
 - **Banners, boxes, patterns and small animations.**
@@ -54,13 +54,13 @@ convert image /path/to/photo.png width 80 color
 convert image /path/to/photo.png width 100 auto edges braille
 ```
 
-The full list of what is understood, the three ways to run it and the known limitations are in [docs/usage.md](docs/usage.md).
+The command reference (shapes, colors, fills, borders, image options), the three ways to run it and the known limitations are in [docs/usage.md](docs/usage.md).
 
 ## Documentation
 
 - [Installation and running](docs/installation.md): pipx, virtual environments, Windows, standalone executables.
-- [Usage](docs/usage.md): modes, commands, capabilities, limitations.
-- [Development](docs/development.md): project structure, tests, the browser build.
+- [Usage](docs/usage.md): modes, command reference, limitations.
+- [Development](docs/development.md): project structure, tests, the browser build, releases.
 - [Architecture decisions](docs/adr/): why things are built the way they are.
 - [Changelog](CHANGELOG.md) and [Roadmap](ROADMAP.md)
 - [Contributing](CONTRIBUTING.md)

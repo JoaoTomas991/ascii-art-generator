@@ -1,10 +1,10 @@
 # Roadmap
 
-Ideas for what could come after 1.0. There are no dates, and nothing here is a promise. If one of these matters to you, or you have a different idea, open an issue.
+Ideas for what could come next. There are no dates, and nothing here is a promise. If one of these matters to you, or you have a different idea, open an issue.
 
 ## Braille art
 
-Right now the drawings are outlines made of ASCII characters. A Braille character packs a grid of 2 by 4 dots into one cell, which is enough for shading and a lot more detail, the way many image-to-text converters work. It would come in three steps, and each one is useful alone:
+By default the drawings are made of ASCII characters. A Braille character packs a grid of 2 by 4 dots into one cell, which is enough for shading and a lot more detail, the way many image-to-text converters work. It would come in three steps, and each one is useful alone:
 
 1. ~~A Braille mode for `convert image`, with dithering, so a photo turns into a shaded picture.~~ A first version is done (`convert image <path> braille`). Shapes have it too: `style braille` and `style shaded`. Still open: testing on Windows terminals.
 2. A small pixel drawing engine with shading, used first for emoji faces. The engine exists (`pixel_canvas.py`) and the shapes use it; the faces are next.
@@ -70,3 +70,11 @@ Text to ASCII works, but the result is fixed once it is drawn. Ideas to make it 
 - `generate_gradient_fill` in `ascii_art.py` is never called: no command or fill pattern uses it. Remove it or wire it up.
 - `help`, `show examples`, `spinner` and `show a progress bar` work from the menu but not as intelligent-mode commands, although the built-in help text lists two of them.
 - `bright_*` colors work only after the `color` keyword, not before the shape (`draw a bright_red heart`).
+- The drawing character cannot be chosen in a command: `draw a rectangle 10x5 with *` draws with `#`. `extract_char` in `cli.py` is never called.
+- `generate a gradient` ignores its size: the parser stores `size`, and the gradient reads `width` and `height`.
+- `write HELLO in ASCII` draws `HELLO IN ASCII`, although the built-in help and the "Could not understand" suggestions offer that form.
+- `and` or a comma in a text drops what follows: `write hello, world` draws only `HELLO`.
+- Fill words before the shape are ignored: `draw a dotted heart`, `draw a hollow rectangle 10x5`.
+- An unknown color, fill or font is ignored without a message, and a command that is not understood exits with status 0.
+- `color light blue` gives plain blue; only `light_blue` and `lightblue` work.
+- `--size`, `--width`, `--height` and `--radius` become part of the text with `write`, and `--color` with `convert image` becomes part of the file path.

@@ -3,6 +3,13 @@
 How to install the ASCII Art Generator, run it from a clone, and use the standalone executables.
 For what you can type once it runs, see [usage.md](usage.md).
 
+| If you | Use |
+|---|---|
+| have Python 3.12 or newer | [pipx or uv](#install-from-source) |
+| do not want to install Python | a [standalone executable](#standalone-executables-no-python-needed) |
+| plan to change the code | an [editable install](#development-install) |
+| only want to try it | the [browser version](https://joaotomas991.github.io/ascii-art-generator/) |
+
 ## Requirements
 
 - Python 3.12+ (needed because `cli.py` uses a backslash inside an f-string
@@ -16,9 +23,7 @@ For what you can type once it runs, see [usage.md](usage.md).
 
 ## Install from source
 
-Works the same on Windows, Linux, and macOS. If you only want to try it
-without installing Python, grab a standalone executable instead (see
-[Standalone executables](#standalone-executables-no-python-needed)).
+Works the same on Windows, Linux, and macOS.
 
 The recommended way to install from source is [pipx](https://pipx.pypa.io/)
 (or `uv`), which puts the command on your `PATH` in its own isolated
@@ -49,7 +54,12 @@ conversion (Pillow) and FIGlet text fonts (pyfiglet). Use `".[images]"` or
 Getting pipx: `sudo apt install pipx` (Debian/Ubuntu), `brew install pipx`
 (macOS), `pip install pipx` (Windows).
 
-For development, use an editable install inside a virtual environment:
+To update, run the same install command again with `--force`. To remove it, run
+`pipx uninstall ascii-art-generator` (or `uv tool uninstall ascii-art-generator`).
+
+### Development install
+
+Use an editable install inside a virtual environment:
 
 ```bash
 python3 -m venv .venv && source .venv/bin/activate   # Windows: .venv\Scripts\activate
@@ -149,21 +159,16 @@ true-color image output (`convert image ... color`), use a terminal with
 
 ## Standalone executables (no Python needed)
 
-A GitHub Actions workflow
-([`.github/workflows/build-executables.yml`](../.github/workflows/build-executables.yml))
-uses [PyInstaller](https://pyinstaller.org/) to build a single-file
-executable for Windows, macOS and Linux, with Pillow and the FIGlet fonts
-bundled in. Each build is smoke-tested before it's published.
+Each [release](https://github.com/JoaoTomas991/ascii-art-generator/releases/latest) has a single-file
+executable per platform, with Pillow and the FIGlet fonts bundled in:
 
-To get a build:
+| Platform | File |
+|---|---|
+| Windows | `ascii-art-generator-windows.exe` |
+| macOS (Apple Silicon, M1 and later) | `ascii-art-generator-macos` |
+| Linux | `ascii-art-generator-linux` |
 
-- For a released version, push a tag like `v1.0.0`. That attaches the three
-  executables to the tag's page under *Releases*.
-- For any commit, open the *Actions* tab, then *Build executables* → *Run
-  workflow*. When it finishes, download the executables from the run's
-  *Artifacts* section (they come zipped).
-
-To run it:
+Download the file for your platform and run it:
 
 ```powershell
 # Windows: double-click for the menu, or from PowerShell / cmd:
@@ -171,7 +176,7 @@ To run it:
 ```
 
 ```bash
-# macOS / Linux: mark it executable first
+# Linux (on macOS, use the -macos file): mark it executable first
 chmod +x ascii-art-generator-linux
 ./ascii-art-generator-linux "draw a heart size 2 color red"
 ```
@@ -182,6 +187,8 @@ Notes:
   software may warn about them (choose *More info* → *Run anyway*). On
   macOS, run `xattr -d com.apple.quarantine ascii-art-generator-macos` once, or
   allow it under *System Settings → Privacy & Security*.
-- The macOS build targets Apple Silicon (M1 and later).
 - A single-file build unpacks itself on each launch, so it takes a second
   or two to start.
+
+To build an executable yourself, or to get one for a commit that has no release,
+see [development.md](development.md#executables).
