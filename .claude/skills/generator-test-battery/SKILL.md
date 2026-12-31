@@ -27,6 +27,17 @@ make test
 
 Must print "All tests passed!".
 
+```bash
+python3 -m pytest
+```
+
+Must end with no failures. The suite in `tests/` automates sections 2 to 4
+below, so when it passes with nothing skipped, those sections pass too: run
+their commands by hand only to look at a drawing or to reproduce a failure.
+Skipped tests mean Pillow or pyfiglet is missing; report them as SKIPPED. If
+pytest is not installed (`requirements-dev.txt`), say so and run sections 2 to
+4 by hand.
+
 ## 2. Regression commands
 
 Run each via `python3 run.py "<command>"` and check the property in the

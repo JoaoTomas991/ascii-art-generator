@@ -6,6 +6,10 @@ All notable changes to this project are listed here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- A pytest regression suite in `tests/` (`make pytest`), which CI runs on Windows, Linux and macOS. `make test` still works without extra packages.
+
 ## [2.0.0] - 2026-12-18
 
 The major version marks the new browser interface. Terminal commands and their output are the same as in 1.1.1.

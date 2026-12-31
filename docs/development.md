@@ -34,6 +34,8 @@ scripts/build_web.py  # builds web/ + the zipped package into _site/
 setup.py           # packaging; provides the "ascii-art-generator" command
 start.sh           # interactive startup menu (Unix only)
 Makefile           # run, test and `make web` shortcuts (Unix only)
+tests/             # pytest suite: commands, borders, image conversion, smart mode
+requirements-dev.txt  # requirements.txt plus pytest
 requirements.txt   # Pillow (image-to-ASCII) and pyfiglet (FIGlet text fonts), both optional
 docs/adr/          # architecture decision records
 .github/workflows/ # CI (ci.yml), executables (build-executables.yml), GitHub Pages (pages.yml)
@@ -41,7 +43,19 @@ docs/adr/          # architecture decision records
 
 ## Testing
 
-On Linux and macOS:
+The regression suite in `tests/` runs with pytest on every platform:
+
+```bash
+python -m pip install -r requirements-dev.txt
+python -m pytest            # or: make pytest
+```
+
+It runs real commands and checks what they print: shapes, fills, borders, text, emoji, image
+conversion and the random generators. Tests never touch your own `learned_words.json`. Add a case when
+you fix a bug or add a feature; the `draw` fixture in `tests/conftest.py` runs a command and returns its
+output.
+
+There is also a quick smoke test that does not need pytest. On Linux and macOS:
 
 ```bash
 make test
@@ -56,7 +70,7 @@ python -c "from ascii_art_generator.cli import ENCommandParser; p = ENCommandPar
 
 Runs a smoke test against the main imports and the command parser. `make test`
 also checks that every border style the parser accepts is drawn, and runs a few
-border-parsing cases. CI runs the first three on Windows, Linux, and macOS against Python 3.12, 3.13, and 3.14; see
+border-parsing cases. CI runs the first three and the pytest suite on Windows, Linux, and macOS against Python 3.12, 3.13, and 3.14; see
 [`.github/workflows/ci.yml`](../.github/workflows/ci.yml).
 
 ## Browser version
