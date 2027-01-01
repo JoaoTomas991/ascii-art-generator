@@ -90,11 +90,13 @@ draw a heart size 4 color red style dotted border double
 - **Verbs** such as `draw`, `make`, `create`, `show` and `generate` are interchangeable. `write`,
   `type`, `print` and `convert` mean text.
 - **A bare number** sets the size of the shape: `draw a star 8`. `10x5` sets width and height.
-- **Put styles after the shape.** Fill and border words before it are ignored. Colors and moods may
-  come before (`draw a red heart`).
+- **Put borders after the shape.** Border words before it are ignored. Colors, moods and fills may come
+  before (`draw a dotted red heart`).
 - **Several drawings** are joined with `and` or a comma:
   `make a circle 5 color blue and a rectangle 10x5 color red`. `then` does not split a command.
-- **Words that are not understood are skipped**, so a misspelled color or style draws the plain shape.
+- **Words that are not understood are skipped**, so a misspelled style draws the plain shape. An unknown
+  color after `color` is reported, and the drawing is made without it.
+- **Exit status:** a direct command that is not understood exits with status 1.
 
 ## Shapes
 
@@ -128,6 +130,10 @@ write HELLO with font slant color cyan
 make a banner with text HI width 30
 make a box with text HI color green border double
 ```
+
+A text may contain `and` and commas: `write hello, world`. What follows them is a new command only when
+it starts with a verb or names a shape, with or without a size, color or style: `write HELLO and draw a
+heart`, `write HELLO and a big red heart`. Other words make it text: `write you and my heart`.
 
 The text ends at `with`, `font`, `style`, `color`, `fill`, `pattern`, `border` or `edge`, and it is
 drawn in upper case.
@@ -170,7 +176,7 @@ Colors are ANSI codes, so they depend on the terminal.
 
 ## Fill patterns and Braille styles
 
-Choose a fill with `style <name>` after the shape. The pattern is applied inside the shape's own
+Choose a fill with `style <name>` after the shape, or name it before (`draw a dotted heart`). The pattern is applied inside the shape's own
 outline.
 
 ```
@@ -314,16 +320,17 @@ Commands:
 
 - The drawing character cannot be chosen in a command: `draw a rectangle 10x5 with *` draws with `#`.
   The menu asks for it.
-- Fill and border words before the shape are ignored: `draw a dotted heart` draws the solid heart.
-- A color, fill or font that does not exist is ignored without a message.
-- A direct command that is not understood still exits with status 0, so a script cannot rely on the
-  exit code.
+- Border words before the shape are ignored: `draw a double heart` draws no border. `random`, `gradient`
+  and `checkerboard` before a shape are read as the drawing itself.
+- A fill or font that does not exist is ignored without a message, and so is a part of a joined command
+  that is not understood: `draw a heart and blah` draws the heart.
 - `help`, `show examples`, `spinner` and `show a progress bar` work from the menu only.
 - `teach` cannot create a new mood or a new visual effect.
 
 Text, banners and boxes:
 
-- `and` or a comma ends the text: `write hello, world` draws only `HELLO`.
+- After `and` or a comma, a word that is also a shape starts a new command: `write sun and star` writes
+  `SUN` and draws a star.
 - Every other word up to a style keyword is part of the text: `write HELLO in ASCII` draws
   `HELLO IN ASCII`.
 - Without the word `color`, a color list is split like two commands: `a red and blue heart` and
@@ -331,8 +338,6 @@ Text, banners and boxes:
 - A one-word banner or box text of `A`, `AN` or `THE` followed by a keyword is lost, and so is text
   that comes after `with <style> border`.
 - `with dotted fill` and `<style> border` without `with` end up in the text of a banner or box.
-- `box hello with border simple` and `box hello with border star` draw a shape, because both words are
-  also shape names. `make a box with text hello with border star` works.
 
 Styles and patterns:
 

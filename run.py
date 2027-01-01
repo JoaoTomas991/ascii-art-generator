@@ -34,8 +34,11 @@ def run_intelligent_mode():
         pass
 
 
-def run_command(command: str):
-    """Execute a single command in intelligent mode."""
+def run_command(command: str) -> int:
+    """Execute a single command in intelligent mode.
+
+    Returns the exit status: 1 when the command is not understood, else 0.
+    """
     from ascii_art_generator.cli import ASCIIArtCLI
     
     cli = ASCIIArtCLI()
@@ -47,18 +50,19 @@ def run_command(command: str):
     # invocations, since it persists to disk (see learned_words.py).
     if command.lower().strip().startswith('teach '):
         cli._handle_teach_command(command.strip())
-        return
+        return 0
 
     # Parse and execute the command
     parsed = cli.parser.parse_command(command)
     
     if parsed:
-        cli.execute_parsed_command(parsed)
-    else:
-        print("Could not understand the command. Try:")
-        print("  - draw a heart")
-        print("  - make a rectangle 10x5")
-        print("  - write HELLO with font banner")
+        return 0 if cli.execute_parsed_command(parsed) else 1
+
+    print("Could not understand the command. Try:")
+    print("  - draw a heart")
+    print("  - make a rectangle 10x5")
+    print("  - write HELLO with font banner")
+    return 1
 
 
 def print_version():
@@ -212,7 +216,9 @@ Supported Commands:
             parts.append(f"radius {args.radius}")
         
         full_command = ' '.join(parts)
-        run_command(full_command)
+        status = run_command(full_command)
+        if status:
+            sys.exit(status)
     else:
         # Run normal CLI
         try:

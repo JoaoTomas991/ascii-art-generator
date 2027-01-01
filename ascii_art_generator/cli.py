@@ -271,6 +271,23 @@ class ENCommandParser:
     # Size adjectives that ask for the bigger animal drawings (ANIMALS_BIG)
     BIG_WORDS = {'big', 'large', 'huge', 'giant'}
 
+    # Commands that draw a shape a fill pattern can be applied to
+    FILLABLE_COMMANDS = {
+        'rectangle', 'triangle', 'circle', 'heart', 'diamond', 'tree', 'star', 'hexagon',
+        'oval', 'arrow', 'pentagon', 'butterfly', 'flower', 'spiral',
+    }
+
+    # Words that end the run of adjectives before a shape ("stars on a heart",
+    # "a dotted border heart")
+    NOT_ADJECTIVES = {
+        'a', 'an', 'the', 'border', 'edge', 'with', 'on', 'in', 'of', 'to', 'at', 'for', 'from',
+        'as', 'like', 'near', 'around', 'inside', 'under', 'over', 'behind', 'and',
+    }
+
+    # Fill words that mean something else before a shape: the 'x' of "10 x 5",
+    # and the orientation of "a horizontal arrow"
+    NOT_A_FILL_BEFORE_SHAPE = {'x', 'horizontal', 'vertical', 'diagonal'}
+
     # Font synonyms
     FONT_SYNONYMS = {
         'small': ['small', 'tiny'],
@@ -582,51 +599,129 @@ class ENCommandParser:
         elif color not in current.split(','):
             params['color'] = f'{current},{color}'
 
+    # What joins two commands, or two values, or two words of a text.
+    _SEPARATOR = re.compile(r'((?:\s*,\s*|(?<![^\s,])and(?![^\s,])\s*)+)', re.IGNORECASE)
+
+    # Keywords that end the text of a "write" command.
+    TEXT_STOP_WORDS = {'with', 'font', 'style', 'color', 'colour',
+                       'fill', 'filled', 'pattern', 'border', 'edge'}
+
+    # Keywords that end the text of a banner or a box. Not 'with': "box hello
+    # with love" is all text (see _is_postfix_border for the exception).
+    FRAMED_TEXT_STOP_WORDS = {'color', 'colour', 'font', 'style', 'fill', 'filled',
+                              'pattern', 'border', 'edge', 'width', 'char', 'character'}
+
+    # Verbs whose object is always text
+    TEXT_VERBS = ('write', 'type', 'print', 'convert')
+
     def _split_compound_command(self, command: str) -> List[str]:
         """Split a compound command like 'X and Y' into individual command strings."""
-        text = re.sub(r'\s*,\s*', ' and ', command)
-        words = text.split()
-        words_lower = [w.lower() for w in words]
+        first, *rest = self._SEPARATOR.split(command)
+        parts = [first.strip()] if first.strip() else []
 
-        # Words that mean "and" is joining parameter values, not two shapes
-        # (e.g. "with color red and blue"), so we shouldn't split there.
-        param_keywords = self.PARAM_KEYWORDS
+        for separator, piece in zip(rest[::2], rest[1::2]):
+            piece = piece.strip()
+            if not parts:
+                if piece:
+                    parts.append(piece)
+                continue
+            previous = parts[-1]
+            words = piece.lower().split()
 
-        split_positions = [
-            i for i, word in enumerate(words_lower)
-            if word == 'and' and not (i + 1 < len(words_lower) and words_lower[i + 1] in param_keywords)
-        ]
+            text_command = self._open_text_command(previous)
+            if text_command:
+                if self._ends_text(text_command, words):
+                    # "write hello, color red": the separator is not text
+                    parts[-1] = f'{previous} {piece}'
+                    continue
+                if not self._starts_command(piece):
+                    # "write hello, world": the separator is part of the text
+                    before = '' if separator.lstrip().startswith(',') else ' '
+                    after = ' ' if separator.lower().endswith('and') else ''
+                    parts[-1] = f'{previous}{before}{separator}{after}{piece}'.rstrip()
+                    continue
+            elif not piece:
+                continue
+            elif words[0] in self.PARAM_KEYWORDS:
+                # Joins parameter values ("color red and style dotted"), not two shapes
+                parts[-1] = f'{previous} {piece}'
+                continue
 
-        if not split_positions:
-            return [command]
-
-        parts = []
-        start = 0
-        for pos in split_positions:
-            segment = words[start:pos]
-            if segment:
-                parts.append(' '.join(segment))
-            start = pos + 1
-        if start < len(words):
-            parts.append(' '.join(words[start:]))
-
-        if len(parts) < 2:
-            return [command]
-
-        # "color red and blue" is one color list, not two commands. A part
-        # that starts with a color name goes back to the part before it when
-        # that one ends in a color list and this one only carries on with
-        # colors and parameters ("blue style dotted" does; "blue heart" is a
-        # second shape). The 'color' keyword is required, so text such as
-        # "write RED and BLUE" is left alone.
-        merged: List[str] = []
-        for part in parts:
-            if merged and self._continues_color_list(merged[-1], part):
-                merged[-1] += ' ' + part
+            # "color red and blue" is one color list, not two commands. A part
+            # that starts with a color name goes back to the part before it when
+            # that one ends in a color list and this one only carries on with
+            # colors and parameters ("blue style dotted" does; "blue heart" is a
+            # second shape). The 'color' keyword is required, so text such as
+            # "write RED and BLUE" is left alone.
+            if self._continues_color_list(previous, piece):
+                parts[-1] = f'{previous} {piece}'
             else:
-                merged.append(part)
+                parts.append(piece)
 
-        return merged
+        return parts or [command]
+
+    def _open_text_command(self, part: str) -> Optional[str]:
+        """The text command `part` is, if a word added to its end would be more text.
+
+        "write hello" and "box hello" are open; "write hello color red" is not.
+        """
+        parsed = self._parse_single_command(part)
+        if not parsed or parsed['command'] not in ('text_to_ascii', 'banner', 'box'):
+            return None
+        if 'text' not in parsed['params'] and part.lower().split()[-1] not in self.TEXT_VERBS:
+            return None    # "make a banner and ...": no text to carry on
+        probe = self._parse_single_command(f'{part} zq')
+        if probe and probe['params'].get('text', '').endswith('ZQ'):
+            return parsed['command']
+        return None
+
+    def _ends_text(self, text_command: str, words: List[str]) -> bool:
+        """True when `words` start with a parameter, which ends the text before them."""
+        if not words:
+            return False
+        if text_command == 'text_to_ascii':
+            return words[0] in self.TEXT_STOP_WORDS
+        if words[0] == 'with' and len(words) > 1:
+            return words[1] in self.FRAMED_TEXT_STOP_WORDS or self._is_postfix_border(words, 1)
+        return words[0] in self.FRAMED_TEXT_STOP_WORDS
+
+    @staticmethod
+    def _is_article(tokens: List[str], i: int) -> bool:
+        """True for an 'a'/'an'/'the' that introduces the text and is not part of it.
+
+        In "write A" and "write A and B" the word is the text itself.
+        """
+        return tokens[i] in ('a', 'an', 'the') and i + 1 < len(tokens) and tokens[i + 1] != 'and'
+
+    def _starts_command(self, part: str) -> bool:
+        """True when `part`, found after a text, is a new command and not more text.
+
+        It has to start with a verb ("draw a heart") or name a shape right
+        away, after nothing but an article and adjectives ("a red heart").
+        """
+        words = part.lower().split()
+        while words and words[0] in ('then', 'also', 'now', 'next', 'please'):
+            words.pop(0)
+        if not words:
+            return False
+        if words[0] in self.ACTION_VERBS:
+            return len(words) > 1 and self._parse_single_command(' '.join(words)) is not None
+        for i, word in enumerate(words):
+            key = self.shape_to_key.get(word)
+            if word in ('art', 'painting', 'pattern', 'design'):
+                return i > 0
+            if word == 'surprise':
+                return True
+            if key in ('random', 'smart', 'minimal', 'complex', 'geometric', 'nature', 'abstract'):
+                continue    # an adjective: "a simple heart", but "fast and simple" is text
+            if key:
+                return key != 'text'
+            if not (word in ('a', 'an', 'the') or word in self.BIG_WORDS
+                    or self._color_key(word) or word in self.mood_to_key
+                    or word in self.fill_to_key or word in self.border_to_key
+                    or word in self.font_to_key or re.fullmatch(r'\d+(x\d+)?|by', word)):
+                return False
+        return False
 
     def _continues_color_list(self, previous: str, part: str) -> bool:
         """True when `part` carries on a color list that `previous` ends with."""
@@ -717,7 +812,7 @@ class ENCommandParser:
         # Text-oriented verbs always mean "the object is text", even if a
         # later word happens to coincide with a shape/font name (e.g. "write
         # HELLO with font banner" must not be read as drawing a banner).
-        if action in ['write', 'type', 'print', 'convert']:
+        if action in self.TEXT_VERBS:
             shape = 'text'
             text_start = action_idx + 1
             if text_start < len(tokens):
@@ -725,9 +820,15 @@ class ENCommandParser:
                 # when something follows it - otherwise a genuine one-word
                 # payload that collides with an article ("write A") would
                 # be swallowed and nothing would be left to capture.
-                if tokens[text_start] in ['a', 'an', 'the'] and text_start + 1 < len(tokens):
+                if self._is_article(tokens, text_start):
                     text_start += 1
                 shape_idx = text_start
+
+        # "banner i love my cat": without a verb the first word is the object,
+        # and a shape name after it is part of the text.
+        elif action_idx == 0 and action in ('banner', 'box'):
+            shape = shape_word = action
+            shape_idx = 0
 
         if shape is None and action_idx >= 0:
             # Look for shape in remaining tokens
@@ -899,6 +1000,14 @@ class ENCommandParser:
                     continue
 
                 i += 1
+
+        # "color blurple": drop it, and let the executor say so. Checked only
+        # here because in "color light blue" a real color follows the word.
+        unknown_color = None
+        if 'color' in params and not all(self._color_key(c) for c in params['color'].split(',')):
+            unknown_color = params.pop('color')
+            if unknown_color in self.PARAM_KEYWORDS or unknown_color in ('with', 'and', 'in', 'of', 'using'):
+                unknown_color = None    # "color with border double": no color was named
         
         # Map shape to command name
         shape_to_command = {
@@ -995,6 +1104,8 @@ class ENCommandParser:
 
         # Build params with numbers
         final_params = params.copy()
+        if unknown_color:
+            final_params['unknown_color'] = unknown_color
         if command_name == 'specific_animal' and 'animal' not in final_params:
             final_params['animal'] = shape_word
         # "a big cat" / "a large dog" -> the bigger drawing (ANIMALS_BIG)
@@ -1042,6 +1153,19 @@ class ENCommandParser:
                 if token in self.color_to_key and self.color_to_key[token] != 'black':
                     self._add_color(final_params, self.color_to_key[token])
 
+        # A fill named before the shape counts too ("a dotted red heart"), unless
+        # one was given after it. Only the adjectives right before the shape: the
+        # "stars" in "draw stars on a heart" are not one.
+        if 'fill' not in final_params and command_name in self.FILLABLE_COMMANDS:
+            for n in range(shape_idx - 1, -1, -1):
+                token = tokens[n]
+                if token in self.NOT_ADJECTIVES or token in self.ACTION_VERBS:
+                    break
+                if token in self.fill_to_key and token not in self.NOT_A_FILL_BEFORE_SHAPE \
+                        and tokens[max(n - 1, 0)] not in ('border', 'edge'):
+                    final_params['fill'] = self.fill_to_key[token]
+                    break
+
         # Apply the mood's default color, unless the user already gave one
         if mood_key:
             final_params.setdefault('mood', mood_key)
@@ -1063,7 +1187,7 @@ class ENCommandParser:
             # For "draw a text HELLO"-style commands, shape found via the
             # generic shape_to_key scan, shape_idx still points AT the
             # "text"/"word"/... keyword itself, so content starts one past it.
-            if action in ['write', 'type', 'print', 'convert']:
+            if action in self.TEXT_VERBS:
                 text_start = shape_idx if shape_idx >= 0 else len(tokens)
             else:
                 text_start = shape_idx + 1 if shape_idx >= 0 else len(tokens)
@@ -1072,12 +1196,10 @@ class ENCommandParser:
                 # when something follows it - otherwise a genuine one-word
                 # payload that collides with an article ("write A") would
                 # be swallowed and nothing would be left to capture.
-                if tokens[text_start] in ['a', 'an', 'the'] and text_start + 1 < len(tokens):
+                if self._is_article(tokens, text_start):
                     text_start += 1
-                stop_words = {'with', 'font', 'style', 'color', 'colour',
-                               'fill', 'filled', 'pattern', 'border', 'edge'}
                 text_end = text_start
-                while text_end < len(tokens) and tokens[text_end] not in stop_words:
+                while text_end < len(tokens) and tokens[text_end] not in self.TEXT_STOP_WORDS:
                     text_end += 1
                 if text_end == text_start:
                     text_end = len(tokens)
@@ -1090,13 +1212,11 @@ class ENCommandParser:
             while text_start < len(tokens) and tokens[text_start] in ('with', 'text', 'a', 'an', 'the'):
                 # As above: don't swallow a one-word payload that collides
                 # with an article ("with text A") when it's all that's left.
-                if tokens[text_start] in ('a', 'an', 'the') and text_start + 1 >= len(tokens):
+                if tokens[text_start] in ('a', 'an', 'the') and not self._is_article(tokens, text_start):
                     break
                 text_start += 1
-            stop_words = {'color', 'colour', 'font', 'style', 'fill', 'filled',
-                          'pattern', 'border', 'edge', 'width', 'char', 'character'}
             text_end = text_start
-            while text_end < len(tokens) and tokens[text_end] not in stop_words:
+            while text_end < len(tokens) and tokens[text_end] not in self.FRAMED_TEXT_STOP_WORDS:
                 # "hello with dotted border": the border word ends the text too
                 if self._is_postfix_border(tokens, text_end):
                     break
@@ -1613,8 +1733,8 @@ INTELLIGENT MODE (type 'i' to activate):
             return color_code + content + '\033[0m'
         return content
     
-    def execute_parsed_command(self, command_dict: Dict[str, Any]) -> None:
-        """Execute a parsed command dictionary."""
+    def execute_parsed_command(self, command_dict: Dict[str, Any]) -> bool:
+        """Execute a parsed command dictionary. False when the command is not one it knows."""
         command = command_dict.get('command', '')
         params = command_dict.get('params', {})
         
@@ -1625,7 +1745,11 @@ INTELLIGENT MODE (type 'i' to activate):
             for i, part in enumerate(parts, 1):
                 print(f"\n{Colors.OKBLUE}[{i}/{len(parts)}]{Colors.ENDC}")
                 self.execute_parsed_command(part)
-            return
+            return True
+
+        if params.get('unknown_color'):
+            print(f"{Colors.WARNING}Unknown color '{params['unknown_color']}'. "
+                  f"Available colors: {', '.join(self.parser.COLOR_SYNONYMS)}{Colors.ENDC}")
         
         # Handle smart generation commands
         if command in ['smart', 'surprise', 'random', 'interesting', 'amazing', 'minimal', 'complex', 'geometric', 'nature', 'abstract']:
@@ -1640,7 +1764,7 @@ INTELLIGENT MODE (type 'i' to activate):
                 print(f"\n{joined}")
             else:
                 print(f"\n{Colors.OKGREEN}{joined}{Colors.ENDC}")
-            return
+            return True
         
         # Extract style parameters for smart patterns
         fill_pattern = params.get('fill', params.get('pattern', 'solid'))
@@ -1707,8 +1831,9 @@ INTELLIGENT MODE (type 'i' to activate):
         
         if command in command_mapping:
             command_mapping[command]()
-        else:
-            print(f"{Colors.FAIL}Command not recognized: {command}{Colors.ENDC}")
+            return True
+        print(f"{Colors.FAIL}Command not recognized: {command}{Colors.ENDC}")
+        return False
     
     def _apply_style_to_art(self, art: List[str], params: Dict[str, Any]) -> List[str]:
         """Apply fill pattern, border, and color to art based on params."""

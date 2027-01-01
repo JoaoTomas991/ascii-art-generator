@@ -5,9 +5,9 @@ description: Conventions and known pitfalls for changing the ASCII Art Generator
 
 # Generator core — conventions & pitfalls
 
-This project has no automated test suite, and its history includes several
-subtle bugs caused by the same two or three mistakes. Read this before
-touching `ascii_art_generator/`.
+The regression suite is in `tests/` (`make pytest`), but it does not cover
+everything, and the project's history includes several subtle bugs caused by
+the same two or three mistakes. Read this before touching `ascii_art_generator/`.
 
 ## Architecture
 
@@ -47,6 +47,10 @@ broken.
   individual part string, never from the original full command — mixing
   them was the root cause of a real "second shape steals the first shape's
   number" bug.
+- After a text command, a part is a new command only if `_starts_command`
+  says so (a verb, or a shape after nothing but adjectives); otherwise it goes
+  back into the text with its separator. A new shape synonym that is also a
+  common word therefore cuts texts such as `write love and <word>`.
 - `shape_to_command` maps the canonical shape key to the `command` name used
   by `ASCIIArtCLI.execute_parsed_command`'s `command_mapping`. If you add a
   shape, both dicts need an entry, and `command_mapping`/`render_shape` in
@@ -96,8 +100,7 @@ with `git archive`, since this class of bug does not show in a code read.
    (and `render_shape`'s `shape_func` dict, if it's a plain shape).
 5. Update `.claude/skills/ascii-art/SKILL.md` with the new entry.
 6. **Run the `generator-test-battery`** before considering the change
-   done — this project has no automated test suite, so it's the only
-   regression safety net against the pitfalls above. Either invoke the
+   done, and add a case to `tests/` for what you changed. Either invoke the
    `generator-test-battery` skill directly (inline, if you want to fix
    anything it finds yourself) or delegate to the `generator-tester`
    subagent (isolated context, returns a plain pass/fail report — use this
