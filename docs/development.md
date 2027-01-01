@@ -14,6 +14,7 @@ The browser version runs the same Python code inside Pyodide. `web_bridge.run_co
 
 ```
 ascii_art_generator/
+├── __init__.py         # package version (__version__)
 ├── ascii_art.py        # base shapes, fonts, patterns, banners, animations
 ├── cli.py              # ENCommandParser + command-line interface
 ├── smart_generator.py  # advanced shapes, fill/border patterns, random generation
@@ -38,8 +39,24 @@ tests/             # pytest suite: commands, borders, image conversion, smart mo
 requirements-dev.txt  # requirements.txt plus pytest
 requirements.txt   # Pillow (image-to-ASCII) and pyfiglet (FIGlet text fonts), both optional
 docs/adr/          # architecture decision records
+docs/images/       # screenshots and the architecture diagram
 .github/workflows/ # CI (ci.yml), executables (build-executables.yml), GitHub Pages (pages.yml)
 ```
+
+## Adding a shape or a style
+
+1. Write the generator: base shapes go in `ascii_art.py` (they return a `str`), advanced shapes and
+   fill or border patterns in `smart_generator.py` (they return a list of lines; wrap output from
+   `ascii_art.py` in `_normalize_lines` before iterating it).
+2. Register its words in the matching `*_SYNONYMS` dictionary of `ENCommandParser`. A repeated key in
+   a Python dictionary silently replaces the earlier one, so search first.
+3. Map it in `shape_to_command`, and store the number under the same parameter name that
+   `execute_parsed_command` reads.
+4. Run real commands, add a test in `tests/`, then update [usage.md](usage.md) and the
+   [`ascii-art` catalog](../.claude/skills/ascii-art/SKILL.md).
+
+Record a significant, hard-to-reverse design decision as an [ADR](adr/README.md). Coding agents should
+also read [AGENTS.md](../AGENTS.md).
 
 ## Testing
 
@@ -61,17 +78,25 @@ There is also a quick smoke test that does not need pytest. On Linux and macOS:
 make test
 ```
 
-Everywhere, including Windows, the first two checks without `make`:
+It runs four checks:
+
+1. The main functions of `ascii_art.py` import.
+2. The command parser can be created.
+3. Every border style the parser accepts is drawn.
+4. A set of border-parsing cases gives the expected output.
+
+Windows has no `make`; the first two checks run like this anywhere:
 
 ```bash
 python -c "from ascii_art_generator.ascii_art import draw_rectangle, draw_circle, draw_heart, draw_diamond, text_to_ascii; print('Import tests: OK')"
 python -c "from ascii_art_generator.cli import ENCommandParser; p = ENCommandParser(); print('Parser tests: OK')"
 ```
 
-Runs a smoke test against the main imports and the command parser. `make test`
-also checks that every border style the parser accepts is drawn, and runs a few
-border-parsing cases. CI runs the first three and the pytest suite on Windows, Linux, and macOS against Python 3.12, 3.13, and 3.14; see
-[`.github/workflows/ci.yml`](../.github/workflows/ci.yml).
+CI ([`ci.yml`](../.github/workflows/ci.yml)) runs on Windows, Linux and macOS with Python 3.12, 3.13
+and 3.14. On all of them it runs checks 1 to 3 and the pytest suite, installs the package, runs
+`--help` and two command smoke tests, and compiles the sources. Linux and macOS also run
+`bash -n start.sh` and `make test`. A second job builds the source distribution and wheel and validates
+them with `twine check`.
 
 ## Browser version
 
@@ -97,9 +122,15 @@ Actions" once. After that `.github/workflows/pages.yml` redeploys the site on
 every push to `main` that touches `web/`, the package, the build script or the
 workflow itself, and it can also be started by hand from the Actions tab.
 
-## Building an executable locally
+## Executables
 
-To build one locally instead (PyInstaller can only target the OS it runs on):
+[`build-executables.yml`](../.github/workflows/build-executables.yml) uses
+[PyInstaller](https://pyinstaller.org/) to build Windows, macOS and Linux executables and smoke-tests
+each one. It runs for every `v*` tag, attaching the files to that release. To build from any other
+commit, open the *Actions* tab, choose *Build executables* → *Run workflow*, and download the files
+from the run's *Artifacts* section (they come zipped).
+
+To build locally (PyInstaller can only target the OS it runs on):
 
 ```bash
 pip install pyinstaller -r requirements.txt
@@ -107,5 +138,15 @@ pyinstaller --onefile --name ascii-art-generator --collect-data pyfiglet run.py
 # output: dist/ascii-art-generator (dist\ascii-art-generator.exe on Windows)
 ```
 
-The same build runs in CI for every `v*` tag; see
-[`.github/workflows/build-executables.yml`](../.github/workflows/build-executables.yml).
+## Releasing
+
+1. On a `release/vX.Y.Z` branch, set the version in `setup.py` and `ascii_art_generator/__init__.py`.
+2. In [CHANGELOG.md](../CHANGELOG.md), turn `[Unreleased]` into `[X.Y.Z] - YYYY-MM-DD`, leave an empty
+   `[Unreleased]` above it, and update the links at the bottom.
+3. Run `make test`, `make pytest` and `make version`, open a pull request, and merge it when CI passes.
+4. Create an annotated tag on the merge commit and push it:
+   `git tag -a vX.Y.Z -m vX.Y.Z <merge-commit> && git push origin vX.Y.Z`.
+5. Check that the release appears with its three executables.
+
+With Claude Code, the [`release-check` skill](../.claude/skills/release-check/SKILL.md) audits the
+branch first.

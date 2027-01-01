@@ -76,7 +76,7 @@ Recommended branch naming conventions:
 
 ## Development
 
-The main source code is located in `ascii_art_generator/`. Before submitting changes, run:
+The main source code is located in `ascii_art_generator/`. [docs/development.md](docs/development.md) describes the structure, how to add a shape and what the tests check. Before submitting changes, run:
 
 ```bash
 python3 -m pip install -r requirements-dev.txt
@@ -117,6 +117,7 @@ A pull request should:
 - Reference the related issue, for example `Closes #12`.
 - Include the tests that were performed.
 - Update the documentation when necessary.
+- Add a line under `[Unreleased]` in [CHANGELOG.md](CHANGELOG.md) when users will notice the change.
 - Contain one coherent change and avoid unrelated modifications.
 
 Suggested pull request description:
