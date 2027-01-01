@@ -23,6 +23,7 @@ An ASCII art generator that creates art from text, geometric shapes and patterns
 - `ascii_art_generator/web_bridge.py` — `run_command(text)`: runs a command and returns what it prints (with ANSI) as a `str`; used by the web version
 - `ascii_art_generator/main.py` — entry point
 - `run.py` / `start.sh` — startup scripts (`run.py --no-animation` turns the animation off)
+- `tests/` — pytest regression suite (`make pytest`, needs `requirements-dev.txt`); `make test` is the quick smoke test without dependencies
 - `web/` + `scripts/build_web.py` — static browser version (Pyodide); `make web` builds `_site/` and serves it on `localhost:8000`; `.github/workflows/pages.yml` publishes it to GitHub Pages
 
 ## Project Skills and Subagents

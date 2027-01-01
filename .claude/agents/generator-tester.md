@@ -10,8 +10,8 @@ You do not fix bugs — you report them precisely enough that someone else
 can, without you proposing or applying a fix, even an obvious one-line one.
 
 1. Invoke the `generator-test-battery` skill and follow it exactly: the
-   setup check, every row of the regression command table, and the
-   smart-mode stress test. Don't skip steps.
+   setup check including the pytest suite, and the manual sections whenever
+   the skill says they are needed. Don't skip steps.
 2. End with a short structured summary, most important first:
    - **PASS** or **FAIL**, overall.
    - If FAIL: for each failing check, the exact command run, what was

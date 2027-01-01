@@ -35,6 +35,8 @@ scripts/build_web.py  # builds web/ + the zipped package into _site/
 setup.py           # packaging; provides the "ascii-art-generator" command
 start.sh           # interactive startup menu (Unix only)
 Makefile           # run, test and `make web` shortcuts (Unix only)
+tests/             # pytest suite: commands, borders, image conversion, smart mode
+requirements-dev.txt  # requirements.txt plus pytest
 requirements.txt   # Pillow (image-to-ASCII) and pyfiglet (FIGlet text fonts), both optional
 docs/adr/          # architecture decision records
 docs/images/       # screenshots and the architecture diagram
@@ -50,7 +52,7 @@ docs/images/       # screenshots and the architecture diagram
    a Python dictionary silently replaces the earlier one, so search first.
 3. Map it in `shape_to_command`, and store the number under the same parameter name that
    `execute_parsed_command` reads.
-4. Run real commands, then update [usage.md](usage.md) and the
+4. Run real commands, add a test in `tests/`, then update [usage.md](usage.md) and the
    [`ascii-art` catalog](../.claude/skills/ascii-art/SKILL.md).
 
 Record a significant, hard-to-reverse design decision as an [ADR](adr/README.md). Coding agents should
@@ -58,10 +60,19 @@ also read [AGENTS.md](../AGENTS.md).
 
 ## Testing
 
-There is no pytest or unittest suite. The checks are smoke tests, so also run real commands for
-whatever you changed.
+The regression suite in `tests/` runs with pytest on every platform:
 
-On Linux and macOS:
+```bash
+python -m pip install -r requirements-dev.txt
+python -m pytest            # or: make pytest
+```
+
+It runs real commands and checks what they print: shapes, fills, borders, text, emoji, image
+conversion and the random generators. Tests never touch your own `learned_words.json`. Add a case when
+you fix a bug or add a feature; the `draw` fixture in `tests/conftest.py` runs a command and returns its
+output.
+
+There is also a quick smoke test that does not need pytest. On Linux and macOS:
 
 ```bash
 make test
@@ -82,9 +93,10 @@ python -c "from ascii_art_generator.cli import ENCommandParser; p = ENCommandPar
 ```
 
 CI ([`ci.yml`](../.github/workflows/ci.yml)) runs on Windows, Linux and macOS with Python 3.12, 3.13
-and 3.14. On all of them it runs checks 1 to 3, installs the package, runs `--help` and two command
-smoke tests, and compiles the sources. Linux and macOS also run `bash -n start.sh` and `make test`. A
-second job builds the source distribution and wheel and validates them with `twine check`.
+and 3.14. On all of them it runs checks 1 to 3 and the pytest suite, installs the package, runs
+`--help` and two command smoke tests, and compiles the sources. Linux and macOS also run
+`bash -n start.sh` and `make test`. A second job builds the source distribution and wheel and validates
+them with `twine check`.
 
 ## Browser version
 
@@ -131,7 +143,7 @@ pyinstaller --onefile --name ascii-art-generator --collect-data pyfiglet run.py
 1. On a `release/vX.Y.Z` branch, set the version in `setup.py` and `ascii_art_generator/__init__.py`.
 2. In [CHANGELOG.md](../CHANGELOG.md), turn `[Unreleased]` into `[X.Y.Z] - YYYY-MM-DD`, leave an empty
    `[Unreleased]` above it, and update the links at the bottom.
-3. Run `make test` and `make version`, open a pull request, and merge it when CI passes.
+3. Run `make test`, `make pytest` and `make version`, open a pull request, and merge it when CI passes.
 4. Create an annotated tag on the merge commit and push it:
    `git tag -a vX.Y.Z -m vX.Y.Z <merge-commit> && git push origin vX.Y.Z`.
 5. Check that the release appears with its three executables.

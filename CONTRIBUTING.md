@@ -79,7 +79,9 @@ Recommended branch naming conventions:
 The main source code is located in `ascii_art_generator/`. [docs/development.md](docs/development.md) describes the structure, how to add a shape and what the tests check. Before submitting changes, run:
 
 ```bash
+python3 -m pip install -r requirements-dev.txt
 make test
+make pytest
 ```
 
 You should also manually test commands related to your change. For example:
@@ -129,6 +131,7 @@ Closes #12
 
 ## Testing
 - [ ] `make test`
+- [ ] `make pytest`
 - [ ] Manual testing completed
 - [ ] Documentation updated, if applicable
 

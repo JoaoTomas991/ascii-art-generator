@@ -1,0 +1,3 @@
+# Everything needed to run the test suite (make pytest).
+-r requirements.txt
+pytest>=8.0

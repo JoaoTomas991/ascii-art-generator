@@ -216,8 +216,9 @@ make a banner hello border rounded
 | `double_line` | `double-line`, `box` |
 | `plus` | `cross` |
 
-`none` draws no border. `with <name> border` is read too, but `border <name>` is the form that avoids
-the cases listed in [Known limitations](#known-limitations).
+`none` draws no border on a shape; a banner or a box keeps its default `#` frame. `with <name> border`
+is read too, but `border <name>` is the form that avoids the cases listed in
+[Known limitations](#known-limitations).
 
 ## Patterns and generated art
 
