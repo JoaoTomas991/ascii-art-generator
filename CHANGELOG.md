@@ -10,6 +10,18 @@ All notable changes to this project are listed here. The format follows
 
 - A pytest regression suite in `tests/` (`make pytest`), which CI runs on Windows, Linux and macOS. `make test` still works without extra packages.
 
+### Changed
+
+- A direct command that is not understood now exits with status 1. It used to exit with 0, so a script could not tell.
+- An unknown color (`draw a heart color blurple`) prints a message with the available colors. The shape is still drawn.
+
+### Fixed
+
+- `and` and commas inside a text are kept: `write hello, world` and `make a banner with text salt and pepper` used to lose everything after the first word. `write HELLO and draw a heart` and `write HELLO and a red heart` are still two commands, but `write HELLO and a cute cat` is now one text.
+- A fill named before the shape is applied: `draw a dotted heart`, `draw a hollow rectangle 10x5`.
+- `box` and `banner` without a verb keep a shape name in their text or border: `box hello with border star` used to draw a star.
+- `color red, style dotted` no longer reads the color as `red,`.
+
 ## [2.0.0] - 2026-12-18
 
 The major version marks the new browser interface. Terminal commands and their output are the same as in 1.1.1.

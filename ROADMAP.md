@@ -61,7 +61,7 @@ Text to ASCII works, but the result is fixed once it is drawn. Ideas to make it 
 - A one-word banner or box text of `A`, `AN` or `THE` followed by a keyword is lost: `make a banner A with color red` falls back to the default text, because a leading article is skipped whenever anything follows it.
 - Fill patterns, `style braille` and `style shaded` are ignored on banners and boxes; only shapes support them. `make a banner hello style dotted` prints the plain banner.
 - The `<style> border` form needs a leading `with`. Without it `dotted`, `plus`, `cross` and `shadow` are read as a fill or a font on a shape, and on a banner or box the style name ends up in the text: `make a banner hello double border` gives the text `HELLO DOUBLE`.
-- `box hello with border simple` and `box hello with border star` draw a shape instead of a box, because both words are also shape names. `make a box with text hello with border star` works.
+- ~~`box hello with border simple` and `box hello with border star` draw a shape instead of a box, because both words are also shape names.~~ Done.
 - A bare `hollow` does nothing: `draw a heart hollow` draws the solid heart, while `empty` and `style hollow` draw the outline.
 - The text of a banner or box is lost when it comes after a `with <style> border`: `make a banner with light border hello` falls back to the default text.
 - On a banner or box, `with dotted fill` ends up in the text (`make a banner hello with dotted fill` gives `HELLO WITH DOTTED`), while on a shape it is read as a fill.
@@ -73,8 +73,8 @@ Text to ASCII works, but the result is fixed once it is drawn. Ideas to make it 
 - The drawing character cannot be chosen in a command: `draw a rectangle 10x5 with *` draws with `#`. `extract_char` in `cli.py` is never called.
 - `generate a gradient` ignores its size: the parser stores `size`, and the gradient reads `width` and `height`.
 - `write HELLO in ASCII` draws `HELLO IN ASCII`, although the built-in help and the "Could not understand" suggestions offer that form.
-- `and` or a comma in a text drops what follows: `write hello, world` draws only `HELLO`.
-- Fill words before the shape are ignored: `draw a dotted heart`, `draw a hollow rectangle 10x5`.
-- An unknown color, fill or font is ignored without a message, and a command that is not understood exits with status 0.
+- ~~`and` or a comma in a text drops what follows: `write hello, world` draws only `HELLO`.~~ Done. A shape name after `and` still starts a new command (`write sun and star`).
+- ~~Fill words before the shape are ignored: `draw a dotted heart`, `draw a hollow rectangle 10x5`.~~ Done.
+- An unknown fill or font is ignored without a message, and so is a part of a compound command that is not understood (`draw a heart and blah`). ~~An unknown color is ignored too, and a command that is not understood exits with status 0.~~ Done.
 - `color light blue` gives plain blue; only `light_blue` and `lightblue` work.
 - `--size`, `--width`, `--height` and `--radius` become part of the text with `write`, and `--color` with `convert image` becomes part of the file path.
